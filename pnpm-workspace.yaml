@@ -5,13 +5,10 @@ allowBuilds:
 overrides:
   astro@<6.3.3: '>=6.3.3'
   astro@<6.4.6: '>=6.4.6'
+  # SVGO 4 and css-select 6 still request v7. The parser fixes start in 8.1.
+  css-what@7: '^8.1.0'
   devalue@>=5.6.3 <=5.8.0: '>=5.8.1'
-  dompurify@<3.4.7: '>=3.4.7'
-  dompurify@<3.4.9: '>=3.4.9'
-  dompurify@<=3.4.10: '>=3.4.11'
-  dompurify@<=3.4.5: '>=3.4.6'
-  dompurify@<=3.4.6: '>=3.4.7'
-  dompurify@>=3.0.0 <=3.4.7: '>=3.4.8'
+  dompurify@<3.5.0: '^3.5.0'
   esbuild@>=0.27.3 <0.28.1: '>=0.28.1'
   # <0.19 stays on the 0.18 line mermaid 12 uses; mermaid 11 pins ^0.16 but only calls renderToString
   katex@>=0.11.0 <0.18.2: '>=0.18.2 <0.19'
@@ -22,6 +19,5 @@ overrides:
   undici@>=7.23.0 <7.28.0: '>=7.28.0'
   uuid@<14.0.0: '>=14.0.0'
   vite@>=7.0.0 <=7.3.4: '>=7.3.5'
-  ws@>=8.0.0 <8.20.1: '>=8.20.1'
-  ws@>=8.0.0 <8.21.0: '>=8.21.0'
+  ws@>=8.0.0 <8.23.0: '^8.23.0'
   yaml@>=2.0.0 <2.8.3: '>=2.8.3'

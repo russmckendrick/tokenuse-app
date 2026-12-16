@@ -18,7 +18,7 @@
     "@astrojs/markdown-satteri": "^0.3.8",
     "@plausible-analytics/tracker": "^0.4.7",
     "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.4.4",
+    "astro": "^7.4.7",
     "astro-mermaid": "^2.2.0",
     "lightgallery": "^2.9.0",
     "mermaid": "^11.17.2",
