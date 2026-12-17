@@ -75,6 +75,8 @@ const search = {
 export const api = {
   getFlow: async () => data,
   getAnalytics: async () => samples.analytics,
+  getComparison: async (target) => target === null ? samples.changes : samples.simulation,
+  getDayReplay: async () => samples.replay,
   getCoach: async () => samples.coach,
   getProjectIndex: async () => samples.projects,
   getSessionIndex: async () => null,

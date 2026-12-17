@@ -4,7 +4,8 @@ const tools = [
   ["claude", "Claude Code", "claude-code"],
   ["codex", "Codex", "codex"],
   ["copilot", "GitHub Copilot", "copilot"],
-  ["gemini", "Gemini", "gemini"],
+  ["gemini", "Antigravity", "gemini"],
+  ["muse", "Muse Code", "muse-code"],
   ["grok", "Grok Build", "cursor"],
 ] as const;
 ---
@@ -49,7 +50,7 @@ const tools = [
   }
   a :global(svg) { width: 1.38em; height: 1.38em; }
   a:hover { color: var(--ink); }
-  @media (max-width: 970px) {
+  @media (max-width: 1180px) {
     .wrap { flex-wrap: wrap; justify-content: center; padding-block: 28px; column-gap: 26px; }
     h2 { text-align: center; width: 100%; }
   }

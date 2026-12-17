@@ -12,7 +12,7 @@ export const tools = [
   { value: "claude-code", label: "Claude Code", icon: "claude" },
   { value: "codex", label: "Codex", icon: "codex" },
   { value: "copilot", label: "Copilot", icon: "copilot" },
-  { value: "gemini", label: "Gemini", icon: "gemini" },
+  { value: "gemini", label: "Antigravity", icon: "gemini" },
   { value: "cursor", label: "Grok Build", icon: "grok" },
 ] as const;
 

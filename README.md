@@ -20,6 +20,8 @@ On a fresh Linux machine, add `--with-deps` to the Playwright install command. I
 
 Open [the desktop demo](https://tokenuse.app/#dashboard) or visit `/#dashboard` on the dev server. Choose a project in Overview to follow its spend in Trace. Compare tools in Matrix, search for `calendar` in Transcript search and open the first result. Use the arrow keys in the call list to inspect individual requests. Reset restores the sample and Play demo starts the guided pass.
 
+Try the [model simulator](https://tokenuse.app/#simulator) with the keyboard. Change benchmarks, then move the minimum score from the lowest to the highest value. The highlighted model and estimate should follow the cheapest qualifying point. The recorder runs the app’s own comparison code on synthetic calls and writes only plot data to `.generated/quality.json`. Use Node 24 and a Token Use checkout from v1.4.0 or later to regenerate it.
+
 Edit product guides and development pages in `$TOKENUSE_SOURCE_DIR/docs/`. Restart `pnpm run dev` after edits to sync the Markdown and rewrite relative links. The generated copy in `.generated/tokenuse-docs/` is replaced on every sync. Release pages use GitHub Releases and skip `docs/releases/`.
 
 ## Generate media and check the site

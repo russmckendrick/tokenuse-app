@@ -1,0 +1,152 @@
+---
+type Point = { label: string; effort: string; score: number; cost: number; frontier: boolean };
+type Sample = { prefix: string; data: Record<string, Point[]> };
+// The check job runs before the media build on a clean checkout.
+const files = import.meta.glob<Sample>('/.generated/quality.json', { eager: true, import: 'default' });
+const sample = Object.values(files)[0];
+const suites = [
+  ['arena', 'Arena Coding', 'Real coding sessions rated by users'],
+  ['coding', 'LiveBench Coding', 'Fixes across code repositories'],
+  ['long_agentic', 'LiveBench Long Agentic', 'Tasks that take multiple steps'],
+  ['mirrorcode', 'MirrorCode', 'End-to-end programming tasks'],
+];
+const plots = sample && suites.map(([id, name, description]) => {
+  const points = sample.data[id];
+  const min = Math.floor(Math.min(...points.map(p => p.score)));
+  const max = Math.max(...points.map(p => p.score));
+  const start = Math.min(Math.floor(max), Math.max(min, Math.round((min + (max - min) * 0.65) / 5) * 5));
+  const lo = points[0].cost;
+  const hi = points[points.length - 1].cost;
+  const scale = (cost: number) => Math.log1p(cost / Math.max(lo, 0.01));
+  const x = (cost: number) => 100 * (scale(cost) - scale(lo)) / (scale(hi) - scale(lo) || 1);
+  const y = (score: number) => 100 * (max - score) / (max - min || 1);
+  const path = points.filter(p => p.frontier).map((p, i) =>
+    (i ? 'H' : 'M') + x(p.cost) + (i ? 'V' : ' ') + y(p.score)).join(' ');
+  const price = (n: number) => sample.prefix + n.toFixed(2);
+  const choices = points.map(p => ({
+    ...p, x: x(p.cost), y: y(p.score), price: price(p.cost),
+    detail: [p.score.toFixed(1), p.effort && (p.effort === 'xhigh' ? 'extra high' : p.effort) + ' effort'].filter(Boolean).join(' · '),
+  }));
+  const best = choices.find(p => p.score >= start)!;
+  return { id, name, description, choices, path, min, max, start, best, y, price, lo, hi };
+});
+---
+
+{plots && <section id="simulator" aria-labelledby="sim-title">
+  <div class="wrap">
+    <div class="copy">
+      <div class="kicker">Model simulator</div>
+      <h2 id="sim-title">What does a better score cost?</h2>
+      <p>Set a minimum coding score. The highlighted point marks the cheapest model that meets it for these sample calls.</p>
+      <p>In the desktop app, try it on your own projects. Token counts stay fixed, so actual costs and results can vary.</p>
+      <a href="/docs/guides/desktop-usage/#compare-cost-and-quality">How the comparison works →</a>
+      <small>Scores from <a href="https://livebench.ai/">LiveBench</a>, <a href="https://epoch.ai/benchmarks/mirrorcode">Epoch AI and METR</a> and <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena</a>.</small>
+    </div>
+    <div class="lab">
+      <div class="bar">
+        <select aria-label="Coding benchmark">
+          {plots.map(plot => <option value={plot.id}>{plot.name}</option>)}
+        </select>
+        <span>Sample data</span>
+      </div>
+      {plots.map(({ id, name, description, choices, path, min, max, start, best, y, price, lo, hi }, i) => (
+        <div class="suite" data-suite={id} hidden={i !== 0}>
+          <div class="hint">{description}</div>
+          <div class="plot" role="img" aria-label={name + ' scores by estimated cost. The stepped line shows the best score at each price.'}>
+            {[max, (min+max)/2, min].map(n => <div class="tick" style={{ top: y(n)+'%' }}><span>{n.toFixed(1)}</span></div>)}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d={path+' H100 V100 H0 Z'} class="area"/>
+              <path d={path+' H100'} fill="none" stroke="var(--green)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="floor" style={{top: y(start)+'%'}}></div>
+            {choices.map(p => <i class:list={['dot', { chosen: p === best, dim: p.score < start }]}
+              style={{ left:p.x+'%', top:p.y+'%' }} data-score={p.score} data-price={p.price}
+              data-label={p.label} data-detail={p.detail} title={p.label+' · '+p.detail+' · '+p.price}></i>)}
+            <div class="axis"><span>{price(lo)}</span><span>Estimated cost · log scale</span><span>{price(hi)}</span></div>
+          </div>
+          <label>Minimum score <output>{start}</output>
+            <input type="range" min={min} max={Math.floor(max)} value={start} step="1" data-peak={max} />
+          </label>
+          <div class="pick" aria-live="polite" aria-atomic="true">
+            <div>Cheapest match<strong>{best.label}</strong></div>
+            <div>Score<span>{best.detail}</span></div>
+            <div>Estimate<strong>{best.price}</strong></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>}
+
+<script>
+  const root = document.querySelector('#simulator');
+  const select = root?.querySelector('select');
+  const suites = root?.querySelectorAll<HTMLElement>('.suite');
+  function update() {
+    suites?.forEach(panel => {
+      panel.hidden = panel.dataset.suite !== select?.value;
+      if (panel.hidden) return;
+      const slider = panel.querySelector('input')!;
+      const score = slider.valueAsNumber;
+      const peak = Number(slider.dataset.peak);
+      panel.querySelector('output')!.value = slider.value;
+      panel.querySelector<HTMLElement>('.floor')!.style.top = 100 * (peak-score)/(peak-Number(slider.min) || 1) + '%';
+      const points = Array.from(panel.querySelectorAll<HTMLElement>('.dot'));
+      const best = points.find(dot => Number(dot.dataset.score) >= score)!;
+      for (const point of points) {
+        point.classList.toggle('dim', Number(point.dataset.score) < score);
+        point.classList.toggle('chosen', point === best);
+      }
+      const [model, cost] = Array.from(panel.querySelectorAll('strong'));
+      model.textContent = best.dataset.label!;
+      cost.textContent = best.dataset.price!;
+      panel.querySelector('.pick span')!.textContent = best.dataset.detail!;
+    });
+  }
+  select?.addEventListener('change', update);
+  root?.querySelectorAll('input').forEach(slider => slider.addEventListener('input', update));
+  update();
+</script>
+
+<style>
+  section { scroll-margin-top:70px; border-top:1px solid var(--line); padding-block:clamp(56px,7vw,104px); }
+  .wrap { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.42fr); gap:7%; align-items:center; }
+  .copy p { margin-block:15px; }
+  .copy a { display:inline-block; margin-top:8px; font-size:15px; color:var(--accent); }
+  small { display:block; margin-top:14px; color:var(--ink-dim); }
+  .copy small a { display:inline; font-size:inherit; color:inherit; text-decoration:underline; }
+  .copy a:hover { text-decoration:underline; }
+  .lab { background:var(--bg-2); border:1px solid var(--line-2); padding:clamp(16px,2vw,30px); }
+  .bar,.axis,.pick { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  select { background:var(--panel); color:var(--ink); border:1px solid var(--line-2); padding:8px; font-weight:500; font-family:inherit; font-size:15px; max-width:100%; }
+  .bar span,.hint,.pick { font-size:13px; color:var(--ink-dim); }
+  .hint { margin-top:12px; }
+  .plot { position:relative; margin:35px 12px 60px 50px; height:clamp(156px,14vw,218px); font:11px var(--mono); color:var(--ink-dim); }
+  .plot svg { position:absolute; inset:0; width:100%; height:100%; }
+  .area { fill:color-mix(in srgb,var(--green) 9%,transparent); }
+  .tick,.floor { position:absolute; width:100%; border-top:1px solid var(--line-2); }
+  .tick span { position:absolute; right:calc(100% + 12px); transform:translateY(-50%); }
+  .floor { border-top:1px dashed var(--accent); }
+  .axis { position:absolute; width:100%; top:calc(100% + 17px); }
+  .dot { position:absolute; width:9px; height:9px; background:var(--green); border:1px solid var(--bg); border-radius:50%; transform:translate(-50%,-50%); }
+  .dim { background:var(--muted); opacity:.75; }
+  .chosen { z-index:1; width:14px; height:14px; background:var(--accent); outline:2px solid var(--accent); outline-offset:3px; }
+  label { display:grid; grid-template-columns:auto 1fr; gap:10px; font-size:14px; }
+  output { color:var(--accent); font:600 15px var(--mono); }
+  input { grid-column:1/-1; width:100%; accent-color:var(--accent); cursor:pointer; margin:0; }
+  .pick { margin-top:18px; border-top:1px solid var(--line); padding-top:16px; align-items:start; }
+  .pick strong,.pick span { display:block; color:var(--ink); font-size:clamp(15px,1.4vw,20px); margin-top:6px; line-height:1.3; }
+  .pick div:last-child { text-align:right; }
+  .pick strong { color:var(--green); font-weight:580; }
+  @media (max-width:980px) { .wrap { grid-template-columns:1fr; gap:32px; } }
+  @media (max-width:560px) {
+    .axis { font-size:10px; }
+    .axis span:nth-child(2) { text-align:center; }
+    .bar span { font-size:12px; }
+    .bar,.pick { flex-wrap:wrap; }
+    .pick div:nth-child(2) { order:3; width:100%; }
+    .pick span { display:inline; font-size:13px; margin-left:6px; }
+    .lab { padding:14px; }
+    .axis { line-height:1.2; }
+  }
+</style>

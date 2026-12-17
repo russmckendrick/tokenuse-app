@@ -52,7 +52,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Guides",
     group: "Guides",
     order: 30,
-    description: "Follow spend through Trace and Matrix, search session transcripts and inspect individual calls. Explore the desktop controls and tray Quick View.",
+    description: "Replay a day, explore changes in spending and compare models by cost and coding score. Trace a spike back to an individual call.",
   },
   development: {
     navLabel: "Overview",
@@ -94,7 +94,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Development",
     group: "Development",
     order: 120,
-    description: "Official-source pricing, cache-rate multipliers, parser caveats, and local pricing book refreshes.",
+    description: "Follow model prices, cache rates and coding benchmarks from the source data to the local pricing book.",
   },
   "development/local-development": {
     navLabel: "Local development",
@@ -158,12 +158,20 @@ const DOC_META: Record<string, DocsPageOverride> = {
     description: "Copilot CLI and VS Code transcript ingestion, model inference, and tool normalization.",
   },
   "development/tools/gemini": {
-    navLabel: "Gemini",
+    navLabel: "Antigravity",
     eyebrow: "Tool parser",
     group: "Development",
     level: 1,
     order: 240,
-    description: "Gemini CLI session discovery, JSON/JSONL chat parsing, token and thought tracking.",
+    description: "Antigravity transcripts, project discovery, token usage and legacy Gemini CLI sessions.",
+  },
+  "development/tools/muse-code": {
+    navLabel: "Muse Code",
+    eyebrow: "Tool parser",
+    group: "Development",
+    level: 1,
+    order: 245,
+    description: "Muse Code session and subagent logs, cache usage and tool calls.",
   },
   "development/tools/claude-subscription": {
     navLabel: "Claude.ai subscription",

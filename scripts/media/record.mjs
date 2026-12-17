@@ -1,7 +1,8 @@
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { cp, copyFile, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { pipeline } from "node:stream/promises";
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -131,6 +132,17 @@ async function record(stage, screens) {
         16,
         ["-g", String(fps)],
       );
+      // Use the Rust sample projection, including the tagged benchmark book.
+      const capture = async (key, ready) => {
+        await page.locator(ready).first().waitFor();
+        await page.mouse.move(1, 1);
+        await page.evaluate(() => document.fonts.ready);
+        await sharp(await page.screenshot({ animations: "disabled" }))
+          .webp({ quality: 94 })
+          .toFile(path.join(stage, theme + "-" + key + ".webp"));
+        if (errors.length) throw errors[0];
+      };
+      const openView = (name) => page.getByRole("button", { name, exact: true }).first().click();
       for (const [label, key, ready] of [
         ["Analytics", "analytics", ".analysis-stats"],
         ["Coach", "coach", ".analysis-tabs"],
@@ -140,14 +152,23 @@ async function record(stage, screens) {
         ["Sessions", "sessions", "section.sessions-index"],
       ]) {
         await page.locator(".sidebar").getByRole("button", { name: label, exact: true }).click();
-        await page.locator(ready).first().waitFor();
-        await page.mouse.move(1, 1);
-        await page.evaluate(() => document.fonts.ready);
-        await sharp(await page.screenshot({ animations: "disabled" }))
-          .webp({ quality: 94 })
-          .toFile(path.join(stage, theme + "-" + key + ".webp"));
-        if (errors.length) throw errors[0];
+        await capture(key, ready);
+        if (key === "analytics") {
+          await openView("What changed?");
+          await capture("changes", ".comparison .plot");
+          await openView("Model simulator");
+          await openView("Arena Coding");
+          await page.locator(".quality input").evaluate((control) => {
+            control.value = "1300";
+            control.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          await capture("simulator", ".quality .dot.selected");
+        }
       }
+      await page.locator(".sidebar").getByRole("button", { name: "Overview", exact: true }).click();
+      await openView("Replay day");
+      await page.locator("section.replay button.peak").click();
+      await capture("replay", "section.replay .history");
     }
   } finally {
     await browser.close();
@@ -157,6 +178,7 @@ async function record(stage, screens) {
 if (
   process.argv.includes("--if-missing") &&
   existsSync(ogImage) &&
+  existsSync(".generated/quality.json") &&
   [
     "landscape.webp",
     "landscape-light.webp",
@@ -164,6 +186,9 @@ if (
     "dark.mp4",
     "tui-overview.webp",
     "dark-trace.webp",
+    "dark-simulator.webp",
+    "light-changes.webp",
+    "dark-replay.webp",
     "light-tools.webp",
   ].every((name) => existsSync(path.join(output, name)))
 )
@@ -172,7 +197,25 @@ if (
 const stage = await mkdtemp(path.join(tmpdir(), "tokenuse-site-"));
 try {
   const screens = socialOnly ? [] : await terminalScreens(source, stage);
-  if (!socialOnly) await prepare(stage);
+  if (!socialOnly) {
+    await prepare(stage);
+    // Share the desktop's coverage checks and ordering. Publish only the
+    // plotted values from the isolated sample, never the raw call rows.
+    const { qualityPoints, frontier } = await import(pathToFileURL(path.join(desktop, "src/lib/quality.ts")));
+    const { simulation } = JSON.parse(await readFile(path.join(stage, "terminal/samples.json"), "utf8"));
+    const data = {};
+    for (const suite of ["arena", "coding", "long_agentic", "mirrorcode"]) {
+      const points = qualityPoints(simulation, suite, -1, -1);
+      if (!points.length) throw new Error("Missing sample scores for " + suite);
+      const steps = new Set(frontier(points));
+      data[suite] = points.map(point => ({
+        label: point.entity.label, effort: point.effort, score: point.score,
+        cost: point.cost, frontier: steps.has(point),
+      }));
+    }
+    await mkdir(".generated", { recursive: true });
+    await writeFile(".generated/quality.json", JSON.stringify({ prefix: simulation.prefix, data }));
+  }
   await record(stage, screens);
   for (const name of await readdir(stage)) {
     if (!/\.(mp4|webp|png)$/.test(name)) continue;
