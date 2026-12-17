@@ -1,3 +1,4 @@
+import { tourRange } from "./lib/tour-range";
 import astroServer from "@astrojs/cloudflare/entrypoints/server";
 import {
   CONTENT_SIGNAL,
@@ -56,8 +57,11 @@ export default {
       if (markdown) return markdown;
     }
 
-    const response = await astro.fetch(request, env, context);
-    return withAgentHeaders(response, url);
+    const response = withAgentHeaders(await astro.fetch(request, env, context), url);
+    if (url.pathname === "/media/dark.mp4" || url.pathname === "/media/light.mp4") {
+      return tourRange(request, response);
+    }
+    return response;
   },
 };
 
