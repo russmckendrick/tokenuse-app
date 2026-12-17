@@ -1,8 +1,18 @@
 ---
+import Logomark from "../Logomark.astro";
+import Overview from "./demo/Overview.astro";
+import Flow from "./demo/Flow.astro";
+import History from "./demo/History.astro";
 import chapters from "../../../scripts/media/chapters.json";
-const {items, seconds} = chapters;
+const icons = [
+  "M2 12h5l3-9 4 18 3-9h5",
+  "M3 5h3c6 0 6 14 12 14h3M3 19h3c6 0 6-14 12-14h3M3 12h18",
+  "M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18",
+  "M16 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0m-2 5 7 6",
+  "M4 3h16v18H4zM8 8h8M8 12h8M8 16h4",
+];
+const ids = ["overview","trace","matrix","search","detail"];
 ---
-
 <section id="dashboard" aria-labelledby="desktop-title">
   <div class="wrap">
     <div class="intro">
@@ -12,165 +22,199 @@ const {items, seconds} = chapters;
       </div>
       <a href="/docs/guides/desktop-usage/">Desktop guide <span>→</span></a>
     </div>
-    <div class="tour">
-      <div class="chapters" role="group" aria-label="Tour chapters">
-        {items.map(([label, description], i) => (
-          <button type="button" data-start={seconds * i} aria-pressed={i === 0}>
-            <span>{label}</span>
-            <small>{description}</small>
-          </button>
-        ))}
-      </div>
-      <figure>
-        <div class="frame">
-          {["dark", "light"].map((theme) => (
-            <video controls playsinline muted preload="none" hidden={theme === "light"}
-              width="1860" height="1200" src={`/media/${theme}.mp4`} poster={`/media/${theme}.webp`}
-              aria-label={`Token Use desktop tour in ${theme} mode with sample data`}>
-              <a href={`/media/${theme}.mp4`}>Download desktop tour</a>
-            </video>
-          ))}
+    <div class="desktop-demo" aria-label="Interactive desktop demo" role="region">
+      <div class="titlebar">
+        <strong><Logomark size={19} color="var(--accent)"/>Token Use</strong>
+        <span class="sample">Sample data</span>
+        <button type="button" class="play" data-length={chapters.seconds}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="triangle" d="M3 2v12l10-6Z"/><path class="pause" d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg>
+          <span>Play demo</span>
+        </button>
+        <button class="reset" type="button" aria-label="Reset demo" title="Reset demo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 11a8 8 0 1 1 1 5M4 4v7h7"/></svg><span>Reset</span>
+        </button>
+        <div class="switch" role="group" aria-label="Desktop preview theme">
+          <button type="button" data-mode="dark">Dark</button>
+          <button type="button" data-mode="light">Light</button>
         </div>
-        <figcaption>
-          <span>Sample data · {seconds * items.length}s</span>
-          <div class="themes" role="group" aria-label="Desktop preview theme">
-            <button type="button" aria-pressed="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 13A9 9 0 1 1 11 3a7.4 7.4 0 0 0 10 10Z"/>
-              </svg>
-              Dark
-            </button>
-            <button type="button" aria-pressed="false">
-              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"/>
-                <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1"/>
-              </svg>
-              Light
-            </button>
+      </div>
+      <div class="tour-pointer" aria-hidden="true">
+        <svg width="23" height="26" viewBox="0 0 23 26"><path d="M2 2v20l5-5 4 8 4-2-4-8 8-1Z" fill="white" stroke="#17171c" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="progress" aria-hidden="true"></div>
+      <div class="workspace">
+        <div class="rail">
+          <div class="tabs" role="tablist" aria-label="Desktop views" aria-orientation="vertical">
+            {chapters.items.map(([title],i)=>(
+              <button type="button" role="tab" aria-selected={i===0?"true":"false"} aria-controls={"demo-"+ids[i]} id={"tab-"+ids[i]} data-view={ids[i]} tabindex={i===0?0:-1}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={icons[i]} /></svg>
+                {title}
+              </button>
+            ))}
           </div>
-        </figcaption>
-      </figure>
+          <div class="hint">
+            {chapters.items.map(([,hint],i)=><p hidden={i!==0}>{hint}</p>)}
+          </div>
+        </div>
+        <div class="views">
+          <Overview />
+          <Flow />
+          <History />
+        </div>
+      </div>
     </div>
-    <div class="caption" aria-live="polite">{items[0][1]}</div>
+    <footer>
+      <span>Explore the desktop app with sample data.</span>
+      <a data-movie href="/media/dark.mp4" target="_blank" rel="noopener">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 2v12l10-6Z"/></svg>
+        Watch the {chapters.items.length*chapters.seconds}s recording ↗
+      </a>
+    </footer>
   </div>
 </section>
 
 <script>
-  const films = [...document.querySelectorAll<HTMLVideoElement>(".tour video")];
-  const themes = document.querySelectorAll<HTMLButtonElement>(".themes button");
-  const chapters = document.querySelectorAll<HTMLButtonElement>(".chapters button");
-  const caption = document.querySelector<HTMLElement>(".tour + .caption")!;
-  let active = films[0];
-
-  function play(at: number) {
-    active.currentTime = at;
-    active.play().catch(() => { active.focus(); });
+  import { guide } from "./demo/guide";
+  import { calendarLabel } from "../../lib/calendar.mjs";
+  const demo = document.querySelector<HTMLElement>(".desktop-demo")!;
+  const tabs = [...demo.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  const hints = demo.querySelectorAll<HTMLElement>(".hint p");
+  const tablist = demo.querySelector(".tabs")!;
+  const narrow = matchMedia("(max-width: 920px)");
+  function orientation() {
+    tablist.setAttribute("aria-orientation",narrow.matches?"horizontal":"vertical");
   }
+  orientation();
+  narrow.addEventListener("change",orientation);
 
-  document.querySelector("[data-tour-start]")?.addEventListener("click", () => play(0));
-  chapters.forEach(button => button.addEventListener("click", () => play(Number(button.dataset.start))));
-  function setFilm(i: number) {
-    if (films[i] === active) return;
-    const {currentTime, paused} = active;
-    active.pause();
-    active.hidden = true;
-    active = films[i];
-    active.hidden = false;
-    themes.forEach((theme, j) => theme.setAttribute("aria-pressed", String(i === j)));
-    if (!paused) play(currentTime);
-    else if (currentTime > 0 || active.readyState) active.currentTime = currentTime;
+  function openView(id: string, focus=true) {
+    tabs.forEach((tab,i)=>{
+      const selected = tab.dataset.view === id;
+      tab.setAttribute("aria-selected",String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
+      hints[i].hidden=!selected;
+      if (selected && focus) tab.focus({preventScroll:true});
+    });
+    if (focus && demo.getBoundingClientRect().top < 65) demo.scrollIntoView({block:"start"});
   }
-  themes.forEach((button, i) => button.addEventListener("click", () => setFilm(i)));
-  const syncTheme = () => setFilm(document.documentElement.dataset.theme === "light" ? 1 : 0);
-  syncTheme();
-  new MutationObserver(syncTheme).observe(document.documentElement, {attributeFilter: ["data-theme"]});
-  for (const film of films) {
-    film.addEventListener("timeupdate", () => {
-      if (film !== active) return;
-      chapters.forEach((button, i) => {
-        const start = Number(button.dataset.start);
-        const next = Number(chapters[i+1]?.dataset.start ?? Infinity);
-        const selected = film.currentTime >= start && film.currentTime < next;
-        if (selected && button.getAttribute("aria-pressed") !== "true") {
-          caption.textContent = button.querySelector("small")!.textContent;
-        }
-        button.setAttribute("aria-pressed", String(selected));
-      });
+  demo.addEventListener("click",e=>{
+    const button=(e.target as Element).closest<HTMLElement>("[data-view]");
+    if(button)openView(button.dataset.view!);
+  });
+  tabs.forEach((tab,index)=>tab.addEventListener("keydown",e=>{
+    const target = {ArrowLeft:index-1, ArrowRight:index+1, ArrowDown:index+1, ArrowUp:index-1,
+      Home:0,End:tabs.length-1}[e.key];
+    if(target===undefined)return;
+    e.preventDefault();
+    openView(tabs[(target+tabs.length)%tabs.length].dataset.view!);
+  }));
+  const modes=demo.querySelectorAll<HTMLButtonElement>("[data-mode]");
+  const movie = document.querySelector<HTMLAnchorElement>("[data-movie]")!;
+  function theme(mode=document.documentElement.dataset.theme??"dark"){
+    demo.dataset.theme=mode;
+    movie.href=mode==="light"?"/media/light.mp4":"/media/dark.mp4";
+    for(const button of modes)button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
+  }
+  theme();
+  modes.forEach(button=>button.addEventListener("click",()=>theme(button.dataset.mode)));
+  new MutationObserver(()=>theme()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+  let clock:number;
+  function dates(){
+    const now=new Date();
+    clearTimeout(clock);
+    clock=window.setTimeout(dates,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime()-now.getTime()+50);
+    demo.querySelectorAll<HTMLElement>("[data-ago]").forEach(label=>{
+      label.textContent=calendarLabel(now,Number(label.dataset.ago));
     });
   }
-  new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) active.pause();
-  }).observe(document.querySelector(".tour")!);
+  dates();
+  document.addEventListener("visibilitychange",dates);
+  window.addEventListener("pageshow",dates);
+  demo.querySelector(".reset")!.addEventListener("click",()=>{
+    demo.dispatchEvent(new Event("demo-reset"));
+    theme();
+    openView("overview");
+  });
+  guide(demo,tabs,id=>openView(id,false));
 </script>
 
 <style>
-  #dashboard { padding-block: clamp(55px, 6.5vw, 115px); }
-  .intro, figcaption, .themes, .themes button { display: flex; align-items: center; }
-  .intro { justify-content: space-between; gap: 12px; margin-bottom: clamp(18px, 2.4vw, 40px); }
-  .intro a { color: var(--ink-dim); font-size: 14px; font-weight: 520; white-space: nowrap; }
-  .intro span { color: var(--accent); margin-left: 5px; }
-  .intro a:hover { color: var(--accent); }
-  .tour { display: grid; grid-template-columns: 24% minmax(0, 1fr); gap: 5%; }
-  .chapters { padding-top: .8vw; }
-  .chapters button {
-    display: block;
-    width: 100%;
-    padding: clamp(12px, 1.25vw, 24px) 0 clamp(12px, 1.25vw, 24px) clamp(14px, 1.7vw, 28px);
-    text-align: left;
-    color: var(--muted);
-    border-left: 2px solid var(--line-2);
-    line-height: 1.3;
+  #dashboard { padding-block:clamp(55px,6.5vw,115px) }
+  .intro,footer,.titlebar,.titlebar strong,.reset,footer a,.tabs button {display:flex;align-items:center;gap:10px}
+  .intro,footer {justify-content:space-between}
+  .intro {align-items:end;margin-bottom:clamp(20px,2.4vw,38px)}
+  .intro a,footer a{font-size:14px;color:var(--accent);font-weight:530}
+  .intro a:hover,footer a:hover{text-decoration:underline}
+  .desktop-demo {position:relative;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);box-shadow:var(--shadow-2);border-radius:5px;overflow:clip;--pad:clamp(16px,2vw,32px);scroll-margin-top:12px}
+  .tour-pointer{position:absolute;inset:0 auto auto 0;z-index:4;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid var(--accent);box-shadow:0 0 20px color-mix(in srgb,var(--accent) 38%,transparent);pointer-events:none;opacity:0}
+  .tour-pointer svg{position:absolute;left:12px;top:12px}
+  @media(prefers-reduced-motion:no-preference) and (min-width:760px){
+    .tour-pointer{transition:opacity .24s,transform .64s cubic-bezier(.35,.1,.15,1)}
+    [data-playing=true] .tour-pointer.aim{opacity:1}
   }
-  .chapters button:hover { color: var(--ink); }
-  .chapters button[aria-pressed=true] { color: var(--ink); border-color: var(--accent); }
-  .chapters button span {
-    font-size: clamp(17px, 1.65vw, 27px);
-    font-weight: 540;
-    letter-spacing: -.038em;
+  .titlebar {gap:18px;background:var(--bg-2);padding:11px 20px;border-bottom:1px solid var(--line)}
+  .titlebar strong{font-size:17px;font-weight:640;letter-spacing:-.04em}
+  .sample {color:var(--muted);font:12px var(--mono);border-left:1px solid var(--line-2);padding-left:18px}
+  .reset{color:var(--ink-dim);font-size:13px;gap:6px}
+  .play{display:flex;gap:7px;align-items:center;color:var(--accent);padding:5px 8px;font-size:13px;min-width:92px;justify-content:center;margin-left:auto}
+  .play:hover{background:var(--panel)}
+  .pause,[data-playing=true] .triangle{display:none}
+  [data-playing=true] .pause{display:block}
+  .progress{height:2px;transform:scaleX(0);transform-origin:left;background:linear-gradient(to right,var(--green),var(--accent))}
+  .hint p{font:inherit;color:inherit;letter-spacing:0}
+  .desktop-demo[data-paused=true] :global(.drift){animation-play-state:paused}
+  .reset:hover{color:var(--accent)}
+  .workspace{display:grid;grid-template-columns:clamp(204px,19%,248px) minmax(0,1fr)}
+  .views{min-width:0;container-type:inline-size}
+  .rail {background:var(--bg-2);border-right:1px solid var(--line);padding:22px 12px}
+  .tabs button {width:100%;font-size:14px;letter-spacing:-.015em;padding:13px 12px;text-align:left;color:var(--ink-dim);border-left:2px solid transparent;gap:12px}
+  .tabs button:hover{background:var(--panel)}
+  .tabs [aria-selected=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%, transparent)}
+  .hint{margin:24px 12px 0;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-dim);line-height:1.65}
+  footer{color:var(--muted);margin-top:16px;font-size:13px}
+  .desktop-demo :global([hidden]){display:none!important}
+  .desktop-demo :global([role=tabpanel]){min-height:clamp(525px,55cqw,605px)}
+  .desktop-demo :global(.switch){border:1px solid var(--line-2);display:inline-flex;padding:2px;border-radius:4px;background:var(--bg-2)}
+  .desktop-demo :global(.switch button){padding:6px 11px;font-size:13px;line-height:1.25;color:var(--ink-dim);border-radius:2px}
+  .desktop-demo :global(.switch button:hover){color:var(--ink)}
+  .desktop-demo :global(.switch [aria-pressed=true]){background:var(--line);color:var(--accent)}
+  .desktop-demo :global(button:focus-visible){outline-offset:-2px}
+  .desktop-demo :global(.demo-head){display:flex;align-items:center;gap:12px;justify-content:space-between;padding:18px var(--pad);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .desktop-demo :global(h3){font-weight:600;font-size:18px;letter-spacing:-.035em}
+  .desktop-demo :global(.go){display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);font-weight:520}
+  .desktop-demo :global(.go:hover){text-decoration:underline}
+  @media (prefers-reduced-motion:no-preference){
+    .desktop-demo :global([role=tabpanel]:not([hidden])){animation: reveal .24s ease-out}
+    @keyframes reveal{from{opacity:.35;transform:translateY(4px)}}
   }
-  small, .caption { display: none; color: var(--ink-dim); font-size: clamp(14px, 1.16vw, 17px); line-height: 1.6; }
-  button[aria-pressed=true] small { display: block; margin-top: 10px; }
-  figure { position: relative; min-width: 0; }
-  figure:before {
-    content: "";
-    position: absolute;
-    inset: -12% -7%;
-    background: radial-gradient(ellipse at 65% 20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
-                radial-gradient(ellipse at 30% 70%, #804fff21, transparent 64%);
-    z-index: -1;
+  @media(max-width:920px){
+    .workspace{display:block}
+    .rail{border-right:0;border-bottom:1px solid var(--line);padding:0}
+    .tabs{display:flex;flex-wrap:wrap;padding:4px 8px}
+    .tabs button{width:auto;font-size:13px;padding:10px;border:0;border-bottom:2px solid transparent;gap:6px}
+    .tabs [aria-selected=true]{border-bottom-color:var(--accent)}
+    .hint{margin:0;padding:9px 18px 12px;line-height:1.45}
   }
-  .frame {
-    background: var(--bg);
-    box-shadow: var(--shadow-2);
-    border: 1px solid var(--line-2);
-    overflow: hidden;
-    border-radius: 4px;
+  @media(max-width:485px){
+    .tabs{display:grid;grid-template-columns:repeat(6,1fr)}
+    .tabs button{grid-column:span 2;justify-content:center;white-space:nowrap}
+    .tabs button:nth-child(n+4){grid-column:span 3}
+    .hint{font-size:12px}
   }
-  video { width: 100%; height: auto; aspect-ratio: 31/20; }
-  figcaption {
-    margin-top: 18px;
-    justify-content: space-between;
-    color: var(--muted);
-    font: 12px var(--mono);
-  }
-  .themes { border: 1px solid var(--line-2); border-radius: 4px; padding: 2px; }
-  .themes button { padding: 7px 12px; font: 500 13px var(--font-sans); gap: 7px; }
-  .themes button:hover { color: var(--ink); }
-  .themes svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
-  .themes [aria-pressed=true] { background: var(--line); color: var(--ink); border-radius: 3px; }
-  @media (max-width: 920px) {
-    .tour { display: flex; flex-direction: column-reverse; gap: 15px; }
-    .chapters { display: flex; gap: 0 17px; flex-wrap: wrap; }
-    .chapters button { border-left: 0; border-bottom: 2px solid transparent; padding: 9px 0; width: auto; }
-    .chapters button span { font-size: 15px; letter-spacing: -.02em; }
-    .caption { display: block; margin-top: 14px; min-height: 5em; }
-    button[aria-pressed=true] small { display: none; }
-  }
-  @media (max-width: 640px) {
-    .intro { display: block; }
-    .intro h2 { text-wrap: balance; }
-    .themes button { padding-inline: 8px; }
-    figcaption { font-size: 11px; }
-    figure:before { inset: -8% -5%; }
+  @media(max-width:410px){.titlebar strong{font-size:0!important}.titlebar strong svg{width:17px}.switch button{font-size:12px!important}}
+  @media(max-width:640px){
+    .intro{display:block}
+    .intro h2{text-wrap:balance}
+    .titlebar{padding:10px 12px;gap:10px}
+    .titlebar strong{font-size:15px;gap:6px}
+    .titlebar strong svg{height:16px}
+    .reset span,.sample,.tabs svg{display:none}
+    .reset{padding:4px}.play{min-width:auto;gap:4px;font-size:12px;padding-inline:0}.titlebar{gap:7px;padding-inline:8px}
+    .tabs button{padding:8px 9px}
+    footer{flex-wrap:wrap;gap:6px}
+    .desktop-demo :global(.switch button){padding-inline:8px}
+    .desktop-demo :global(.demo-head){padding-block:13px}
   }
 </style>

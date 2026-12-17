@@ -37,11 +37,31 @@ const surface = /* glsl */ `
                 + .016*sin(53.*u-8.*d+.6*s) + tilt.y*.03;
     return mix(ridge,1.04,d) + (.13+.9*envelope)*(depth*folds+wave*(.22+.78*depth));
   }
+  #ifdef DEMO_WEEK
+    uniform float levels[7];
+    float day(int i) {
+      if(i<0 || i>6) return .07;
+      return levels[clamp(i,0,6)];
+    }
+  #endif
   float heightAt(float x,float d) {
+    #ifdef DEMO_WEEK
+      // Align the back edge with the seven HTML inspection targets.
+      // Only the nearer contours drift. The daily measurements stay fixed.
+      float offset = d*(.79*sin(12.*x+3.*d+.55*sin(phase))+
+                         .51*cos(21.*x-5.*d+.42*cos(phase))+tilt.x*.4);
+      float u=7.*x-.5+offset;
+      int i=int(floor(u));
+      float value=mix(day(i),day(i+1),smoothstep(0.,1.,fract(u)));
+      float relief=sin(3.141593*d)*(.069*sin(16.*x-6.*d+phase)+
+          .048*cos(27.*x+d*6.+sin(phase))+.022*sin(53.*x+d*12.+cos(phase)));
+      return mix(.25+.476*(1.-value),1.02,d)+relief;
+    #else
     return terrain(x,d) + (1.-d)*(
       (.27-terrain(.761,0.))*bell((x-.761)/.055) +
       (.47-terrain(.566,0.))*bell((x-.566)/.04) +
       (.49-terrain(.957,0.))*bell((x-.957)/.05));
+    #endif
   }
 `;
 
@@ -63,6 +83,9 @@ const colours = /* glsl */ `
     return mix(stops[i],stops[i+1],fract(f))/255.;
   }
   float maskAt(vec2 p) {
+    #ifdef DEMO_WEEK
+      return (1.-smoothstep(.80,1.,p.y))*smoothstep(0.,.19,p.y);
+    #endif
     return (1.-smoothstep(.80,1.,p.y))*(.038+.962*max(smoothstep(.30,.555,p.x),.54*smoothstep(.71,.92,p.y)));
   }
 `;
@@ -121,7 +144,11 @@ const mountainFragment =
     float x=point.x, y=point.y, d=point.z;
     // Use screen-space derivatives to keep nearby strokes crisp while
     // gradually merging distant, subpixel contours into a single highlight.
-    float row=d*91.;
+    #ifdef DEMO_WEEK
+      float row=d*54.;
+    #else
+      float row=d*91.;
+    #endif
     float spacing=1./max(.001,length(vec2(dFdx(row),dFdy(row))));
     float edge=1.-smoothstep(0.,9.*density,spacing);
     float lum=clamp((1.-y)*1.15+.045-.26*d+.06*cos(d*9.+x*11.)+.05*sin(d*19.+x*24.),0.,1.);
@@ -162,11 +189,13 @@ const dustFragment = /* glsl */ `
 `;
 
 // The build renders the same scene at phase zero for the static fallback.
-export function createLandscape(canvas) {
+export function createLandscape(canvas, week = null) {
+  const defines = week ? { DEMO_WEEK: 1 } : {};
   const renderer = new WebGLRenderer({ canvas, powerPreference: "low-power", antialias: true });
   const camera = new OrthographicCamera(-1, 1, 1, -1);
   const scene = new Scene();
   const uniforms = {
+    ...(week && { levels: { value: week.map(v => v / Math.max(...week)) } }),
     light: { value: false },
     phase: { value: 0 },
     tilt: { value: new Vector2() },
@@ -175,7 +204,7 @@ export function createLandscape(canvas) {
   function sheet(rows, vertexShader, fragmentShader) {
     const mesh = new Mesh(
       new PlaneGeometry(1, 1, 512, rows),
-      new ShaderMaterial({ vertexShader, fragmentShader, uniforms, side: DoubleSide }),
+      new ShaderMaterial({ vertexShader, fragmentShader, defines, uniforms, side: DoubleSide }),
     );
     mesh.frustumCulled = false;
     scene.add(mesh);
@@ -193,6 +222,7 @@ export function createLandscape(canvas) {
     new ShaderMaterial({
       uniforms,
       vertexShader: dustVertex,
+      defines,
       fragmentShader: dustFragment,
       transparent: true,
       depthWrite: false,
@@ -211,7 +241,7 @@ export function createLandscape(canvas) {
       const w = Math.round(canvas.clientWidth * ratio),
         h = Math.round(canvas.clientHeight * ratio);
       renderer.setSize(w, h, false);
-      uniforms.density.value = Math.min(w / 1920, h / 960);
+      uniforms.density.value = week ? Math.min(1.5, w / 1050) : Math.min(w / 1920, h / 960);
     },
     draw(phase, x = 0, y = 0) {
       uniforms.phase.value = phase;

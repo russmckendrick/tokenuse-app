@@ -19,7 +19,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:root {
+:root, .desktop-demo[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0a0a0e;
   --bg-2: #101014;
@@ -40,7 +40,7 @@
 }
 
 /* Light surfaces and accents follow desktop/src/styles/tokens.css. */
-:root[data-theme="light"] {
+:root[data-theme="light"], .desktop-demo[data-theme="light"] {
   color-scheme: light;
   --bg: #fff;
   --bg-2: #f7f9fd;
@@ -889,7 +889,7 @@ button, summary { cursor: pointer; }
   letter-spacing: .1em;
 }
 
-.landing section :where(p) {
+.landing section :where(p):not(:where(.desktop-demo *)) {
   font-size: clamp(16px, 1.38vw, 20px);
   line-height: 1.6;
   color: var(--ink-dim);

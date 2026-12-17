@@ -68,6 +68,7 @@ async function prepare(stage) {
   await copyFile(path.join(source, "src/copy/copy.json"), path.join(src, "copy.json"));
   await copyFile("scripts/media/App.svelte.template", path.join(src, "App.svelte"));
   await copyFile(path.join(stage, "terminal/samples.json"), path.join(src, "samples.json"));
+  await copyFile("src/lib/demo-data.mjs", path.join(src, "demo-data.mjs"));
   await copyFile("scripts/media/sample.js", path.join(src, "sample.js"));
   await writeFile(path.join(src, "api.ts"), 'export { api } from "./sample.js";');
   await writeFile(path.join(stage, "package.json"), '{"type":"module","private":true}');

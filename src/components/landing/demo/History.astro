@@ -1,0 +1,219 @@
+---
+import ToolMark from "../ToolMark.astro";
+import { conversations,count } from "../../../lib/demo";
+---
+<div role="tabpanel" id="demo-search" aria-labelledby="tab-search" hidden>
+  <div class="demo-head">
+    <h3>Transcript search</h3>
+    <input type="search" aria-label="Search sample transcripts" value="calendar" placeholder="Find a prompt or reply" maxlength="100" autocomplete="off" spellcheck="false" />
+  </div>
+  <div class="matches">
+    <div class="match-head">
+      <span role="status">4 sessions</span>
+      <button class="go" type="button">Clear search</button>
+    </div>
+    {conversations.map(({project,tool,prompt,reply,cost})=>(
+      <button class="result" type="button" data-view="detail">
+        <strong><ToolMark kind={tool.icon} />{project}<em>{tool.label}</em><b>{cost}</b> →</strong>
+        <span><small>You</small><span class="text">{prompt}</span></span>
+        <span><small>Reply</small><span class="text">{reply}</span></span>
+      </button>
+    ))}
+    <p class="empty" hidden>No matches in the sample transcripts. Try “API” or “calendar”.</p>
+  </div>
+</div>
+<div role="tabpanel" id="demo-detail" aria-labelledby="tab-detail" hidden>
+  <div class="demo-head">
+    <button type="button" class="go" data-view="search">← Transcript search</button>
+    <div class="session"><h3>{conversations[0].project}</h3><span>Codex · $7.07</span></div>
+  </div>
+  {conversations.map(({entries,initial,reply,tool,project,cost},i)=>(
+    <div class="split" data-project-name={project} data-source={tool.label+" · "+cost} hidden={i!==0}>
+      <div class="list">
+        <div class="subhead">Calls <span>{entries.length}</span></div>
+        <div class="calls">
+          {entries.map((call,j)=>(
+            <button type="button" aria-pressed={initial===j?"true":"false"}>
+              <time>{call.timestamp}</time><span>{call.prompt}</span><b>{call.cost}</b>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="detail">
+        <div class="subhead">Call Detail
+          <div>
+            <button type="button" aria-label="Previous call" disabled={initial===0}>↑</button>
+            <button type="button" aria-label="Next call" disabled={initial===entries.length-1}>↓</button>
+          </div>
+        </div>
+        <div aria-live="polite">
+          {entries.map((call,j)=>(
+            <article hidden={j!==initial}>
+              <strong>{call.model}<b>{call.cost}</b></strong>
+              <small>Prompt</small>
+              <p>{call.prompt}</p>
+              {j===initial && <><small>Reply</small><p>{reply}</p></>}
+              {call.bash_commands.length>0 && <><small>Shell</small><pre>{call.bash_commands.join("\n")}</pre></>}
+              <small>Token composition</small>
+              <div class="composition" style={`grid-template-columns:${call.input_tokens}fr ${call.output_tokens}fr ${call.cache_read}fr`}>
+                <i></i><i></i><i></i>
+              </div>
+              <dl>
+                <div><dt>Input</dt><dd>{count(call.input_tokens)}</dd></div>
+                <div><dt>Output</dt><dd>{count(call.output_tokens)}</dd></div>
+                <div><dt>Cache read</dt><dd>{count(call.cache_read)}</dd></div>
+              </dl>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  ))}
+</div>
+<script>
+  const search=document.querySelector<HTMLElement>("#demo-search")!;
+  const input=search.querySelector("input")!;
+  const results=[...search.querySelectorAll<HTMLButtonElement>(".result")];
+  const detail=document.querySelector<HTMLElement>("#demo-detail")!;
+  const sessions=[...detail.querySelectorAll<HTMLElement>(".split")];
+
+  // Search only the pre-rendered sample text. No requests or HTML injection.
+  const snippets=[...search.querySelectorAll<HTMLElement>(".text")].map(el=>({el,text:el.textContent!}));
+  function filter(){
+    const query=input.value.trim().toLowerCase();
+    snippets.forEach(({el,text})=>{
+      const i=text.toLowerCase().indexOf(query);
+      if(!query||i<0){el.textContent=text;return}
+      const mark=document.createElement("mark");
+      mark.textContent=text.slice(i,i+query.length);
+      el.replaceChildren(text.slice(0,i),mark,text.slice(i+query.length));
+    });
+    let count=0;
+    results.forEach(result=>{
+      result.hidden=!!query&&!result.querySelector("mark")&&!result.querySelector("strong")!.textContent!.toLowerCase().includes(query);
+      if(!result.hidden)count++;
+    });
+    search.querySelector('[role=status]')!.textContent=count+(count===1?" session":" sessions");
+    search.querySelector<HTMLElement>(".empty")!.hidden=!!count;
+  }
+  input.addEventListener("input",filter);
+  input.addEventListener("keydown",e=>{
+    if(e.key==="Enter")results.find(r=>!r.hidden)?.click();
+  });
+  search.querySelector(".go")!.addEventListener("click",()=>{input.value="";filter();input.focus()});
+
+  const open=sessions.map((section,i)=>{
+    const list=section.querySelector<HTMLElement>(".calls")!;
+    const calls=[...list.querySelectorAll("button")];
+    const details=section.querySelectorAll("article");
+    const [prev,next]=section.querySelectorAll<HTMLButtonElement>(".detail button");
+    const initial=calls.findIndex(c=>c.getAttribute("aria-pressed")==="true");
+    let current=initial;
+    function pick(index:number, focus=false){
+      current=Math.max(0,Math.min(index,calls.length-1));
+      calls.forEach((c,k)=>{
+        c.setAttribute("aria-pressed",String(k===current));
+        c.tabIndex=k===current?0:-1;
+        details[k].hidden=k!==current;
+      });
+      prev.disabled=current===0;
+      next.disabled=current===calls.length-1;
+      const chosen=calls[current];
+      if(focus)chosen.focus({preventScroll:true});
+      const delta=chosen.getBoundingClientRect().top-list.getBoundingClientRect().top;
+      if(delta<0||delta+chosen.offsetHeight>list.clientHeight)list.scrollTop+=delta;
+    }
+    calls.forEach((c,k)=>{
+      c.addEventListener("click",()=>pick(k));
+      c.addEventListener("keydown",e=>{
+        if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+        e.preventDefault();
+        pick(current+(e.key==="ArrowUp"?-1:1),true);
+      });
+    });
+    prev.addEventListener("click",()=>pick(current-1));
+    next.addEventListener("click",()=>pick(current+1));
+    function show(){
+      sessions.forEach(s=>s.hidden=s!==section);
+      detail.querySelector("h3")!.textContent=section.dataset.projectName!;
+      detail.querySelector(".session span")!.textContent=section.dataset.source!;
+      list.scrollTop=0;
+      pick(initial);
+    }
+    // After a panel swap, the selected row finally has measurable bounds.
+    new MutationObserver(()=>{
+      if (!detail.hidden&&!section.hidden)pick(current);
+    }).observe(detail,{attributeFilter:["hidden"]});
+    results[i].addEventListener("click",show);
+    return show;
+  });
+  const desktop=search.closest(".desktop-demo")!;
+  desktop.addEventListener("demo-search",e=>{
+    input.value=(e as CustomEvent<string>).detail;
+    filter();
+  });
+  function reset(){input.value="calendar";filter();open[0]()}
+  search.closest(".desktop-demo")!.addEventListener("demo-reset",reset);
+  reset();
+</script>
+<style>
+  input{background:var(--panel);border:1px solid var(--line-2);padding:8px 12px;border-radius:3px;width:min(100%,390px);font-size:14px}
+  .matches{padding-inline:var(--pad)}
+  .match-head,.subhead,.session,strong,.result>span,.calls button,dl{display:flex;align-items:center;gap:10px}
+  .match-head,.subhead{justify-content:space-between;height:48px;font-size:13px;color:var(--ink-dim)}
+  .subhead{border-bottom:1px solid var(--line);padding-inline:16px}
+  .subhead button{width:34px;height:32px;font-size:18px}
+  .subhead button:hover{color:var(--accent)}
+  .subhead button:disabled{opacity:.3;cursor:default}
+  .result{width:100%;padding:14px 10px;text-align:left;border-top:1px solid var(--line)}
+  .result:hover,.calls button:hover{background:var(--panel)}
+  strong{font-size:14px;font-weight:550}
+  strong :global(svg){width:16px;height:16px}
+  strong em,.session span{font-size:12px;color:var(--muted);font-weight:400;font-style:normal}
+  b{margin-left:auto;color:var(--accent);font:500 13px var(--mono)}
+  .result>span{font-size:13px;align-items:baseline;color:var(--ink-dim);margin-top:4px}
+  .result small{width:44px;flex:none;font:12px var(--mono);color:var(--muted)}
+  .text :global(mark){background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+  .empty{padding:70px 8px;text-align:center;color:var(--ink-dim)}
+  .split{display:grid;grid-template-columns:1fr 1fr}
+  .list{min-width:0;border-right:1px solid var(--line)}
+  .calls{height:380px;overflow-y:auto;overscroll-behavior:contain}
+  .calls button{padding:12px 15px;width:100%;font-size:13px;text-align:left;color:var(--ink-dim);border-left:2px solid transparent;border-bottom:1px solid var(--line)}
+  .calls button[aria-pressed=true]{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink)}
+  .calls span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  time{font:11px var(--mono);color:var(--muted)}
+  .detail{min-width:0;background:var(--bg-2)}
+  article{padding:16px 20px 22px;font-size:13px}
+  article strong, article b{font-size:18px}
+  article small{display:block;text-transform:uppercase;font:11px var(--mono);color:var(--muted);margin:15px 0 6px}
+  pre{font:12px/1.55 var(--mono);background:var(--bg);padding:8px 10px;white-space:pre-wrap}
+  .composition{display:grid;gap:2px;height:5px;margin-block:10px}
+  i{background:var(--green)}
+  i+i{background:var(--accent)}
+  i:last-child{background:#9884ed}
+  dl{justify-content:space-between;font:12px var(--mono)}
+  dt{color:var(--muted)}
+  @media(prefers-reduced-motion:no-preference){
+    .composition{animation:fill .5s ease-out both;transform-origin:left}
+    article{animation:slide .25s ease-out both}
+    @keyframes fill{from{transform:scaleX(0)}}
+    @keyframes slide{from{opacity:.25;transform:translateX(12px)}}
+    .result{animation:appear .28s ease-out both}
+    .result:nth-child(3){animation-delay:.06s}
+    .result:nth-child(4){animation-delay:.12s}
+    .result:nth-child(5){animation-delay:.18s}
+    @keyframes appear{from{opacity:0;transform:translateY(9px)}}
+  }
+  .result:has(:global(mark)){background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 5%,transparent),transparent)}
+  .result:hover{background:var(--panel)}
+  .calls button{transition:background .2s}
+  @container(max-width:700px){
+    .split{display:block}
+    .calls{height:150px}
+    .list{border-right:none}
+    .session{flex-wrap:wrap}
+    .result>span{font-size:12px}
+    .result{padding-inline:0}
+    .result small{width:34px}
+  }
+</style>

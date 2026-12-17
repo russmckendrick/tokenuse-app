@@ -1,0 +1,260 @@
+---
+import ToolMark from "../ToolMark.astro";
+import {breakdown,tools,money,total,ridge,branch} from "../../../lib/demo";
+const project=breakdown[0];
+const selected=project.byTool[1];
+const max=Math.max(...breakdown.flatMap(p=>p.byTool.map(t=>t.spend)));
+const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spend);
+---
+<div role="tabpanel" id="demo-trace" aria-labelledby="tab-trace" hidden>
+  <div class="demo-head">
+    <h3>Trace</h3>
+    <label>Project
+      <select aria-label="Trace project">
+        {breakdown.map((p,i)=><option value={i}>{p.name}</option>)}
+      </select>
+    </label>
+  </div>
+  <div class="flow">
+    <div class="arms">
+      <h4>Tools</h4>
+      {project.byTool.map((tool,i)=><button type="button" aria-pressed="false">
+        <ToolMark kind={tools[i].icon}/><span>{tool.name}<b>{money(tool.spend)}</b></span>
+      </button>)}
+    </div>
+    <div class="streams">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="inflow" gradientUnits="userSpaceOnUse" x1="0" x2="164">
+            <stop stop-color="var(--warm)"/><stop offset="1" stop-color="var(--coral)"/>
+          </linearGradient>
+          <linearGradient id="outflow" gradientUnits="userSpaceOnUse" x1="0" x2="164">
+            <stop stop-color="var(--cool)"/><stop offset="1" stop-color="var(--pink)"/>
+          </linearGradient>
+        </defs>
+        {[5,7].map((size,side)=>(
+          <g transform={side?"translate(400 0) scale(-1 1)":""} stroke={side?"url(#outflow)":"url(#inflow)"}>
+            {Array.from({length:size},(_,i)=>{
+              const y=300*(i+.5)/size;
+              const spend=side?modelTotals[i]?.spend??0:project.byTool[i].spend;
+              const d=branch(y,0);
+              return <g class={side?"model":"arm"}>
+                <path d={d} opacity=".12" stroke-width="11"/>
+                {Array.from({length:15},(_,j)=><path d={branch(y,(j/14-.5)*Math.sqrt(spend)*7)} opacity=".47" stroke-width=".85"/>)}
+                <path d={d} class="drift" stroke-width="2" stroke-linecap="round" style={`animation-delay:-${i*.31}s`}/>
+                <circle cx="6" cy={y} r="4.5" stroke-width="2" fill="var(--bg)"/>
+              </g>
+            })}
+          </g>
+        ))}
+      </svg>
+      <div class="center" aria-live="polite" style={`--share:${project.spend/total*100}%`}>
+        <div><span>{project.name}</span><strong>{money(project.spend)}</strong><small>{Math.round(project.spend/total*100)}% of spend</small></div>
+      </div>
+    </div>
+    <div class="models">
+      <h4>Models</h4>
+      {Array.from({length:7},(_,i)=><div><span>{modelTotals[i]?.name}</span><b>{money(modelTotals[i]?.spend??0)}</b></div>)}
+    </div>
+  </div>
+  <div class="flow-footer">
+    <button type="button" class="clear" disabled>Clear selection</button>
+    <span class="stats">{project.calls} calls</span>
+    <button type="button" class="go" data-view="matrix">View in Matrix →</button>
+  </div>
+</div>
+<div role="tabpanel" id="demo-matrix" aria-labelledby="tab-matrix" hidden>
+  <div class="demo-head">
+    <div aria-live="polite"><h3>{project.name} × {selected.name}</h3><span class="metrics">{money(selected.spend)}</span></div>
+    <button class="go" type="button" data-view="trace" data-trace-cell>Trace selection →</button>
+  </div>
+  <div class="matrix">
+    <span>Projects</span>
+    {tools.map(t=><span title={t.label}><ToolMark kind={t.icon}/><em>{t.label}</em></span>)}
+    {breakdown.map((p,i)=><>
+      <span title={p.name}>{p.name}</span>
+      {p.byTool.map((t,j)=>(
+        <button type="button" data-row={i} data-col={j} title={p.name+" × "+t.name+" · "+money(t.spend)}
+          aria-label={p.name+" × "+t.name+" "+money(t.spend)}
+          aria-pressed={i===0&&j===1?"true":"false"}
+          style={`--value:${Math.log1p(t.spend)/Math.log1p(max)*100}%;--delay:${(i+j)*34}ms`}>
+          {money(t.spend)}
+          <svg viewBox="0 0 98 18" preserveAspectRatio="none" aria-hidden="true"><path d={ridge(t.daily,98,16,7)}/></svg>
+        </button>
+      ))}
+    </>)}
+  </div>
+</div>
+<script>
+  import {breakdown,total,count,money,branch} from "../../../lib/demo";
+  const trace=document.querySelector<HTMLElement>("#demo-trace")!;
+  const matrix=document.querySelector<HTMLElement>("#demo-matrix")!;
+  const demo=trace.closest(".desktop-demo")!;
+  const select=trace.querySelector("select")!;
+  const toolButtons=[...trace.querySelectorAll<HTMLButtonElement>(".arms button")];
+  const modelLabels=trace.querySelectorAll<HTMLElement>(".models div");
+  const toolPaths=trace.querySelectorAll<SVGGElement>(".arm");
+  const modelPaths=trace.querySelectorAll<SVGGElement>(".model");
+  const center=trace.querySelector<HTMLElement>(".center")!;
+  const clear=trace.querySelector<HTMLButtonElement>(".clear")!;
+  const cells=[...matrix.querySelectorAll<HTMLButtonElement>(".matrix button")];
+  let row=0, column=1, filtered=false;
+
+  function strands(group:SVGGElement,y:number,share:number){
+    const width=48*Math.sqrt(share);
+    group.querySelectorAll("path").forEach((path,i)=>{
+      path.setAttribute("d",branch(y,i===0||i===16?0:width*((i-1)/14-.5)));
+    });
+    group.querySelector("circle")!.setAttribute("cy",String(y));
+  }
+  function update(){
+    const project=breakdown[row];
+    const cell=project.byTool[column];
+    const focus=filtered?cell:project;
+    const pct=focus.spend/(filtered?project.spend:total)*100;
+    select.selectedIndex=row;
+    center.style.setProperty("--share",pct+"%");
+    if(!trace.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      center.querySelector("strong")!.animate([{opacity:.3, transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:280});
+    }
+    center.querySelector("strong")!.textContent=money(focus.spend);
+    center.querySelector("span")!.textContent=focus.name;
+    center.querySelector("small")!.textContent=pct.toFixed(1)+"% of "+(filtered?project.name:"spend");
+    trace.querySelector(".stats")!.textContent=count(focus.calls)+" calls · "+(focus.tokens/1e6).toFixed(2)+"M tokens";
+    clear.disabled=!filtered;
+    toolButtons.forEach((button,i)=>{
+      const tool=project.byTool[i];
+      button.querySelector("b")!.textContent=money(tool.spend);
+      button.setAttribute("aria-pressed",String(filtered&&column===i));
+      strands(toolPaths[i],30+60*i,tool.spend/project.spend);
+      toolPaths[i].style.opacity=filtered&&column!==i?".12":"1";
+    });
+    const models=(filtered?[...cell.models]:project.byTool.flatMap(t=>t.models)).sort((a,b)=>b.spend-a.spend);
+    modelLabels.forEach((label,i)=>{
+      const m=models[i];
+      label.hidden=!m;
+      const path=modelPaths[i];
+      path.style.display=m?"":"none";
+      if(!m)return;
+      const y=(i+.5)*300/models.length;
+      strands(path,y,m.spend/focus.spend);
+      label.querySelector("span")!.textContent=m.name;
+      label.querySelector("b")!.textContent=money(m.spend);
+    });
+    cells.forEach(button=>{
+      const selected=Number(button.dataset.row)===row&&Number(button.dataset.col)===column;
+      button.tabIndex=selected?0:-1;
+      button.setAttribute("aria-pressed",String(selected));
+    });
+    matrix.querySelector("h3")!.textContent=project.name+" × "+cell.name;
+    const toolSpend=breakdown.reduce((sum,p)=>sum+p.byTool[column].spend,0);
+    matrix.querySelector(".metrics")!.textContent=money(cell.spend)+" · "+(cell.spend/project.spend*100).toFixed(1)+"% of "+project.name+" · "+(cell.spend/toolSpend*100).toFixed(1)+"% of "+cell.name;
+  }
+
+  function chooseProject(index:number){
+    row=index;
+    filtered=false;
+    update();
+  }
+  select.addEventListener("change",()=>chooseProject(select.selectedIndex));
+  demo.querySelectorAll<HTMLElement>("[data-project]").forEach(b=>b.addEventListener("click",()=>chooseProject(Number(b.dataset.project))));
+  clear.addEventListener("click",()=>chooseProject(row));
+  toolButtons.forEach((b,i)=>b.addEventListener("click",()=>{
+    filtered=!(filtered&&i===column);
+    column=i;
+    update();
+  }));
+  matrix.querySelector("[data-trace-cell]")!.addEventListener("click",()=>{filtered=true;update()});
+  cells.forEach(button=>{
+    button.addEventListener("click",()=>{
+      row=Number(button.dataset.row);
+      column=Number(button.dataset.col);
+      filtered=true;
+      update();
+    });
+    button.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key))return;
+      event.preventDefault();
+      const nextRow=row+Number(event.key==="ArrowDown")-Number(event.key==="ArrowUp");
+      const nextCol=column+Number(event.key==="ArrowRight")-Number(event.key==="ArrowLeft");
+      const next=cells.find(cell=>Number(cell.dataset.row)===nextRow&&Number(cell.dataset.col)===nextCol);
+      next?.click();
+      next?.focus();
+    });
+  });
+  demo.addEventListener("demo-reset",()=>{column=1;chooseProject(0)});
+  update();
+</script>
+<style>
+  label, .flow-footer, .stats, .metrics{font:12px var(--mono);color:var(--ink-dim)}
+  select{color:var(--ink);background:var(--panel);border:1px solid var(--line-2);margin-left:7px;padding:7px;font:14px var(--font-sans)}
+  #demo-trace{--warm:#ff8044;--coral:#ff5064;--cool:#a17aff;--pink:#e85ac4}
+  :global(.desktop-demo[data-theme=light]) #demo-trace{--warm:#5545ec;--coral:#9933d9;--cool:#087acf;--pink:#00989f}
+  .flow{display:grid;grid-template-columns:23% 1fr 22%;padding:58px var(--pad) 34px;align-items:stretch}
+  .arms,.models{position:relative;display:grid;grid-auto-rows:1fr}
+  .models{text-align:right}
+  h4{position:absolute;top:-30px;width:100%;font-size:13px;color:var(--muted)}
+  .arms button,.models div{display:flex;align-items:center;gap:9px;text-align:left;font-size:14px;padding:5px 8px}
+  .arms button :global(svg){width:18px}
+  .arms button[aria-pressed=true],.arms button:hover{background:var(--panel);color:var(--accent)}
+  .models div{display:block;text-align:right;align-content:center;line-height:1.25}
+  .flow b{display:block;font:12px var(--mono);color:var(--ink-dim);margin-top:3px}
+  .streams{min-height:308px;display:grid;place-items:center;position:relative}
+  .streams svg{position:absolute;inset:0;width:100%;height:100%;fill:none;overflow:visible}
+  .arm,.model{transition:opacity .25s}
+  @media(prefers-reduced-motion:no-preference){.arm path,.model path{transition:d .4s ease-in-out}}
+  .model .drift{stroke-dashoffset:0}
+  .drift{stroke-dasharray:10 55}
+  .model .drift{animation-direction:reverse}
+  @property --share{syntax:"<percentage>";inherits:false;initial-value:0%}
+  .center:before{content:"";position:absolute;inset:-12px;border-radius:50%;background:repeating-conic-gradient(var(--muted) 0 .35deg,transparent .35deg 2deg);mask:radial-gradient(closest-side,transparent 95%,black 96%);opacity:.7}
+  .center{transition:--share .48s ease-in-out}
+  @media(prefers-reduced-motion:no-preference){
+    .drift{animation:drift 1.8s linear infinite}
+    .streams svg{animation:spread .68s cubic-bezier(.23,.81,.29,1)}
+    .center{animation:dial .77s ease-out}
+    .matrix button{animation:populate .34s ease-out var(--delay) backwards}
+    @keyframes drift{to{stroke-dashoffset:-65}}
+    @keyframes spread{from{opacity:0;transform:scaleX(.25)}}
+    @keyframes dial{from{--share:0%;transform:scale(.88)}}
+    @keyframes populate{from{opacity:0;transform:translateY(6px)}}
+  }
+  .center{position:relative;border-radius:50%;background:conic-gradient(var(--accent) var(--share),var(--line) var(--share));padding:4px;width:min(69%,215px);aspect-ratio:1;box-shadow:0 0 0 8px var(--bg),0 0 44px color-mix(in srgb,var(--accent) 27%, transparent)}
+  .center div{height:100%;border-radius:50%;background:var(--bg-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:14px}
+  .center small{text-align:center;max-width:85%}
+  .center strong{font:550 clamp(21px,3.6cqw,38px) var(--mono);letter-spacing:-.055em}
+  .center small{font-size:12px;color:var(--muted)}
+  .flow-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px var(--pad);border-top:1px solid var(--line)}
+  .clear{font:13px var(--font-sans);color:var(--accent)}
+  .clear:disabled{display:none}
+  .flow-footer .go{margin-left:auto}
+  .matrix{display:grid;grid-template-columns:1.25fr repeat(5,1fr);gap:3px;margin:16px var(--pad) 24px}
+  .matrix span{font-size:13px;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:6px}
+  .matrix span :global(svg){display:inline-block;width:15px;height:15px;margin:0 5px;vertical-align:middle}
+  .matrix em{font-style:normal}
+  .matrix button{position:relative;height:clamp(42px,5.4cqw,54px);font:12px var(--mono);padding-bottom:10px;--tone:color-mix(in oklab,#7e73ff,var(--accent) var(--value));background:color-mix(in srgb,var(--tone) calc(10% + var(--value)*.33),var(--panel))}
+  .matrix button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .matrix [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px;box-shadow:0 0 16px color-mix(in srgb,var(--tone) 30%,transparent)}
+  :global(.desktop-demo[data-theme=light]) .matrix button{--tone:color-mix(in oklab,#198ddc,#df287d var(--value))}
+  .matrix button:focus-visible{outline-color:var(--accent)}
+  .matrix svg{position:absolute;width:96%;left:2%;bottom:1px;height:33%;fill:none;stroke:var(--tone);stroke-width:1.5}
+  @container(max-width:760px){
+    .matrix em{display:none}
+    .matrix span:has(svg){text-align:center}
+    .models div,.arms button{font-size:12px;padding-inline:1px}
+    .arms button :global(svg){display:none}
+    .matrix span,.matrix button{font-size:11px}
+  }
+  @container(max-width:530px){
+    .flow{grid-template-columns:1fr 1fr;gap:38px 16px;padding:24px var(--pad) 10px}
+    .streams{grid-area:1/1/2/3;min-height:166px}
+    .streams svg{height:80%;top:10%}
+    .center{width:150px}
+    .arms button,.models div{padding-block:4px;font-size:13px}
+    .matrix{margin:12px 8px;grid-template-columns:minmax(48px,1.35fr) repeat(5,minmax(0,1fr));gap:1px}
+    .matrix button{font-size:clamp(9px,2.9cqw,11px);letter-spacing:-.045em}
+    .matrix span{font-size:10px}
+    .stats{font-size:10px}
+    label{font-size:0}
+  }
+</style>

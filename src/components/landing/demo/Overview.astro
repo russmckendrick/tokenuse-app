@@ -1,0 +1,171 @@
+---
+import {amounts} from "../../../lib/demo-data.mjs";
+import {week,days,money,count,breakdown,tools,ridge} from "../../../lib/demo";
+import ToolMark from "../ToolMark.astro";
+const peak=Math.max(...amounts);
+const hot=amounts.indexOf(peak);
+const step=100;
+const curve=ridge(amounts,700,132,step/2);
+---
+<div role="tabpanel" id="demo-overview" aria-labelledby="tab-overview">
+  <div class="summary">
+    <div>
+      <div class="label">Estimated spend · 7 days</div>
+      <div class="amount">{money(week.spend).split('.')[0]}<span>.{money(week.spend).split('.')[1]}</span></div>
+      <p>{count(week.calls)} calls · {(week.tokens/1e6).toFixed(2)}M tokens</p>
+    </div>
+    <div class="switch" role="group" aria-label="Chart style">
+      <button type="button" aria-pressed="true">Landscape</button>
+      <button type="button" aria-pressed="false">Bars</button>
+    </div>
+  </div>
+  <div class="chart" role="group" aria-label="Daily spend">
+    <svg class="mountains" viewBox="0 0 700 208" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <path id="daily-curve" d={curve}/>
+        <linearGradient id="ridge-ink" x1="0" y1="0" x2="0" y2="208" gradientUnits="userSpaceOnUse">
+          <stop stop-color="var(--top)"/><stop offset=".4" stop-color="var(--middle)"/><stop offset=".75" stop-color="var(--bottom)"/><stop offset="1" stop-color="var(--bg)"/>
+        </linearGradient>
+        <linearGradient id="ridge-fade" x2="0" y2="1">
+          <stop stop-color="white"/><stop offset=".8" stop-color="white"/><stop offset="1"/>
+        </linearGradient>
+        <mask id="ridge-cut"><rect width="700" height="208" fill="url(#ridge-fade)"/></mask>
+      </defs>
+      <g mask="url(#ridge-cut)" fill="none">
+        <path d={curve+" V208 H0Z"} fill="url(#ridge-ink)" opacity=".28"/>
+        {Array.from({length:52},(_,i)=>{
+          const f=i/52;
+          return <use href="#daily-curve" transform={`translate(${-22*(1-Math.cos(f*6.28))} ${f*204}) scale(${1+.063*(1-Math.cos(f*6.28))} ${1-.93*f})`} stroke="currentColor" style={`color:color-mix(in srgb, var(--top), var(--middle) ${Math.min(100,220*f)}%)`} opacity={.95-.65*f} stroke-width={1.15/(1-.93*f)}/>;
+        })}
+      </g>
+    </svg>
+    <canvas data-week={JSON.stringify(amounts)} aria-hidden="true" hidden></canvas>
+    {days.map((day,i)=>(
+      <button type="button" class="day" aria-pressed={hot===i?"true":"false"}
+        title={count(day.calls)+" calls · "+count(day.tokens)+" tokens"}
+        style={`--y:${(1-day.spend/peak)*132/208*100}%`}>
+        <span class="column"></span>
+        <span class="pin"><b>{money(day.spend)}</b></span>
+        <span class="date" data-ago={6-i}>{i===6?"Today":i===5?"Yesterday":(6-i)+"d ago"}</span>
+      </button>
+    ))}
+  </div>
+  <div class="lower">
+    <div>
+      <div class="label">Top projects <button class="go" data-view="trace">Trace flow →</button></div>
+      {breakdown.slice(0,3).map((project,i)=>(
+        <button type="button" data-project={i} data-view="trace" class="line">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h8l2 3h10v12H2z"/></svg>
+          <span>{project.name}</span>
+          <svg class="spark" viewBox="0 0 98 22" aria-hidden="true"><path d={ridge(project.daily,98,20,7)} stroke="currentColor" fill="none" stroke-width="1.6"/></svg>
+          <b>{money(project.spend)}</b> →
+        </button>
+      ))}
+    </div>
+    <div>
+      <div class="label">Plan limits <span>Weekly</span></div>
+      {[73,51,32].map((value,i)=>(
+        <div class="line"><ToolMark kind={tools[i].icon}/>{tools[i].label}
+          <div class="meter" style={`--used:${value}%`}></div><b>{value}%</b>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+<script>
+  import { animateChart } from "./chart";
+  const overview=document.querySelector<HTMLElement>("#demo-overview")!;
+  const chart=overview.querySelector(".chart")!;
+  const days=[...chart.querySelectorAll<HTMLButtonElement>(".day")];
+  const styles=[...overview.querySelectorAll<HTMLButtonElement>(".switch button")];
+  const peak=days.find(day=>day.getAttribute("aria-pressed")==="true")!;
+  const desktop=overview.closest<HTMLElement>(".desktop-demo")!;
+  animateChart(desktop,overview,chart);
+  function select(day:HTMLButtonElement){
+    days.forEach(d=>d.setAttribute("aria-pressed",String(d===day)));
+  }
+  function toggle(bars:boolean){
+    chart.classList.toggle("bars",bars);
+    styles.forEach((b,i)=>b.setAttribute("aria-pressed",String(!!i===bars)));
+  }
+  days.forEach((day,i)=>{
+    day.addEventListener("click",()=>select(day));
+    day.addEventListener("focus",()=>select(day));
+    day.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse" && desktop.dataset.playing!=="true")select(day)});
+    day.addEventListener("keydown",e=>{
+      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+        e.preventDefault();
+        days[(i+days.length+(e.key==="ArrowLeft"?-1:1))].focus();
+      }
+    });
+  });
+  styles.forEach((button,i)=>button.addEventListener("click",()=>toggle(i===1)));
+  desktop.addEventListener("demo-reset",()=>{select(peak);toggle(false)});
+</script>
+<style>
+  #demo-overview{--top:#ffbd71;--middle:#ff535f;--bottom:#9854ef;background:radial-gradient(ellipse at 79% 32%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 43%)}
+  :global(.desktop-demo[data-theme=light]) #demo-overview{--top:#eb3985;--middle:#7341ea;--bottom:#3372f5}
+  .summary{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:var(--pad);position:relative;pointer-events:none;z-index:1}
+  .summary .switch{pointer-events:auto}
+  .label{font-size:14px;font-weight:540;display:flex;align-items:center;justify-content:space-between}
+  .label span,p{font:12px var(--mono);color:var(--muted)}
+  .amount{font:560 clamp(42px,6cqw,62px)/1.14 var(--mono);letter-spacing:-.065em;margin:5px 0 8px}
+  .amount span{color:var(--muted)}
+  .chart{position:relative;display:flex;margin-top:-40px;height:clamp(188px,24cqw,275px);margin-bottom:42px}
+  .mountains{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--middle) 35%,transparent))}
+  .day{flex:1;position:relative;font:12px var(--mono);color:var(--muted);min-width:0}
+  .day[aria-pressed=true]{color:var(--accent);z-index:1}
+  .date{position:absolute;top:calc(100% + 6px);left:0;width:100%}
+  .pin{opacity:0;position:absolute;left:50%;bottom:calc(100% - var(--y));width:1px;height:18px;border-left:1px dashed var(--accent)}
+  .pin:after{content:"";position:absolute;bottom:-4px;left:-5px;width:9px;height:9px;border-radius:50%;background:var(--top);border:1px solid var(--bg);box-shadow:0 0 0 5px color-mix(in srgb,var(--top) 22%,transparent)}
+  .pin b{position:absolute;bottom:100%;left:0;transform:translateX(-50%);background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 43%,transparent);padding:5px 8px;border-radius:4px;font-weight:550}
+  [aria-pressed=true] .pin{opacity:1}
+  .column{position:absolute;inset:var(--y) 17% 0;opacity:0;background:linear-gradient(var(--top),var(--middle) 50%,var(--bottom));transform:scaleY(0);transform-origin:bottom}
+  canvas{position:absolute;left:0;top:-33.333%;width:100%;height:133.333%;pointer-events:none;mask:linear-gradient(transparent,#000 17%);transition:opacity .3s}
+  .chart:has(canvas:not([hidden])) .mountains,.bars .mountains,.bars canvas{opacity:0}
+  .day{cursor:crosshair}
+  .day:after{content:"";position:absolute;top:var(--y);bottom:0;border-left:1px dashed var(--muted);opacity:0}
+  .day[aria-pressed=true]:after{opacity:.65}
+  .pin{pointer-events:none}
+  @media(prefers-reduced-motion:no-preference){
+    .day[aria-pressed=true] .pin{animation:crest .3s ease-out}
+    .day[aria-pressed=true] .pin:after{animation:ping 2s 2 ease-out}
+    @keyframes crest{from{opacity:.15;transform:translateY(6px)}}
+    @keyframes ping{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--top) 25%,transparent),0 0 26px var(--top)}}
+    .meter,.spark{animation:draw .75s ease-out both}
+    .lower .line:nth-child(3) :is(.meter,.spark){animation-delay:.12s}
+    .lower .line:nth-child(4) :is(.meter,.spark){animation-delay:.24s}
+    @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  }
+  .bars .column{opacity:.55;transform:none}
+  .bars [aria-pressed=true] .column{opacity:1}
+  @media(prefers-reduced-motion:no-preference){.mountains,.column{transition:opacity .2s,transform .32s}}
+  .lower{display:grid;grid-template-columns:55% 1fr;border-top:1px solid var(--line)}
+  .lower>div{padding:18px var(--pad) 14px}
+  .lower>div+div{border-left:1px solid var(--line)}
+  .lower .label{padding-bottom:12px}
+  .line{width:100%;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-dim);height:44px;border-top:1px solid var(--line)}
+  button.line:hover{color:var(--accent)}
+  .line b{font:500 12px var(--mono);color:var(--ink)}
+  .line :global(svg){width:16px}
+  .line .spark,.meter{margin-left:auto}
+  .line .spark{width:23%;max-width:99px;height:24px;color:var(--accent)}
+  .line:nth-child(3) .spark{color:var(--green)}
+  .line:nth-child(4) .spark{color:#a28bec}
+  .meter{--fill:var(--green);width:34%;height:10px;background:linear-gradient(to right,var(--fill) var(--used),var(--line) var(--used));mask:repeating-linear-gradient(to right,#000 0 3px,transparent 3px 5px)}
+  .line:nth-child(2) .meter{--fill:var(--top)}
+  @container(max-width:825px){.chart{margin-top:-25px}}
+  @container(max-width:680px){
+    .lower{display:block}
+    .lower>div+div{border:0;border-top:1px solid var(--line)}
+    .chart{margin-top:6px}
+  }
+  @container(max-width:490px){
+    .summary{flex-direction:column;padding-top:18px}
+    .chart{height:150px;margin-top:38px}
+    .day{font-size:10px}
+    .day:first-of-type .pin b{transform:translateX(-34%)}
+    .day:last-of-type .pin b{transform:translateX(-68%)}
+    .line{gap:7px}
+  }
+</style>
