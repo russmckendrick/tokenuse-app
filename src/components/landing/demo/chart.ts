@@ -27,7 +27,7 @@ export function animateChart(demo: HTMLElement, panel: HTMLElement, chart: Eleme
   async function update() {
     cancelAnimationFrame(frame);
     const active =
-      visible && !panel.hidden && !document.hidden && !chart.classList.contains("bars");
+      visible && !panel.inert && !document.hidden && !chart.classList.contains("bars");
     if (!active || motion.matches || loading) return;
     if (!scene) {
       loading = true;
@@ -46,7 +46,7 @@ export function animateChart(demo: HTMLElement, panel: HTMLElement, chart: Eleme
     if (demo.dataset.paused !== "true") frame = requestAnimationFrame(tick);
   }
   const observer = new MutationObserver(() => void update());
-  observer.observe(panel, { attributeFilter: ["hidden"] });
+  observer.observe(panel, { attributeFilter: ["inert"] });
   observer.observe(demo, { attributeFilter: ["data-theme", "data-paused"] });
   observer.observe(chart, { attributeFilter: ["class"] });
   new ResizeObserver(paint).observe(canvas);

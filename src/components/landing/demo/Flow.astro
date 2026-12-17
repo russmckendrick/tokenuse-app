@@ -6,7 +6,7 @@ const selected=project.byTool[1];
 const max=Math.max(...breakdown.flatMap(p=>p.byTool.map(t=>t.spend)));
 const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spend);
 ---
-<div role="tabpanel" id="demo-trace" aria-labelledby="tab-trace" hidden>
+<div role="tabpanel" id="demo-trace" aria-labelledby="tab-trace" inert>
   <div class="demo-head">
     <h3>Trace</h3>
     <label>Project
@@ -63,7 +63,7 @@ const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spen
     <button type="button" class="go" data-view="matrix">View in Matrix →</button>
   </div>
 </div>
-<div role="tabpanel" id="demo-matrix" aria-labelledby="tab-matrix" hidden>
+<div role="tabpanel" id="demo-matrix" aria-labelledby="tab-matrix" inert>
   <div class="demo-head">
     <div aria-live="polite"><h3>{project.name} × {selected.name}</h3><span class="metrics">{money(selected.spend)}</span></div>
     <button class="go" type="button" data-view="trace" data-trace-cell>Trace selection →</button>
@@ -114,7 +114,7 @@ const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spen
     const pct=focus.spend/(filtered?project.spend:total)*100;
     select.selectedIndex=row;
     center.style.setProperty("--share",pct+"%");
-    if(!trace.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    if(!trace.inert&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
       center.querySelector("strong")!.animate([{opacity:.3, transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:280});
     }
     center.querySelector("strong")!.textContent=money(focus.spend);

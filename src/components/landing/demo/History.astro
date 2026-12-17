@@ -2,7 +2,7 @@
 import ToolMark from "../ToolMark.astro";
 import { conversations,count } from "../../../lib/demo";
 ---
-<div role="tabpanel" id="demo-search" aria-labelledby="tab-search" hidden>
+<div role="tabpanel" id="demo-search" aria-labelledby="tab-search" inert>
   <div class="demo-head">
     <h3>Transcript search</h3>
     <input type="search" aria-label="Search sample transcripts" value="calendar" placeholder="Find a prompt or reply" maxlength="100" autocomplete="off" spellcheck="false" />
@@ -22,7 +22,7 @@ import { conversations,count } from "../../../lib/demo";
     <p class="empty" hidden>No matches in the sample transcripts. Try “API” or “calendar”.</p>
   </div>
 </div>
-<div role="tabpanel" id="demo-detail" aria-labelledby="tab-detail" hidden>
+<div role="tabpanel" id="demo-detail" aria-labelledby="tab-detail" inert>
   <div class="demo-head">
     <button type="button" class="go" data-view="search">← Transcript search</button>
     <div class="session"><h3>{conversations[0].project}</h3><span>Codex · $7.07</span></div>
@@ -140,10 +140,10 @@ import { conversations,count } from "../../../lib/demo";
       list.scrollTop=0;
       pick(initial);
     }
-    // After a panel swap, the selected row finally has measurable bounds.
+    // Keep the selected call in view when returning to this panel.
     new MutationObserver(()=>{
-      if (!detail.hidden&&!section.hidden)pick(current);
-    }).observe(detail,{attributeFilter:["hidden"]});
+      if (!detail.inert&&!section.hidden)pick(current);
+    }).observe(detail,{attributeFilter:["inert"]});
     results[i].addEventListener("click",show);
     return show;
   });

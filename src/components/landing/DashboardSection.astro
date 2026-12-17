@@ -55,7 +55,7 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
             ))}
           </div>
           <div class="hint">
-            {chapters.items.map(([,hint],i)=><p hidden={i!==0}>{hint}</p>)}
+            {chapters.items.map(([,hint],i)=><p inert={i!==0}>{hint}</p>)}
           </div>
         </div>
         <div class="views">
@@ -95,8 +95,8 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
       const selected = tab.dataset.view === id;
       tab.setAttribute("aria-selected",String(selected));
       tab.tabIndex = selected ? 0 : -1;
-      document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
-      hints[i].hidden=!selected;
+      document.getElementById(tab.getAttribute("aria-controls")!)!.inert = !selected;
+      hints[i].inert=!selected;
       if (selected && focus) tab.focus({preventScroll:true});
     });
     if (focus && demo.getBoundingClientRect().top < 65) demo.scrollIntoView({block:"start"});
@@ -170,7 +170,11 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
   .desktop-demo[data-paused=true] :global(.drift){animation-play-state:paused}
   .reset:hover{color:var(--accent)}
   .workspace{display:grid;grid-template-columns:clamp(204px,19%,248px) minmax(0,1fr)}
+  /* Share a single grid cell so the tallest view and hint size the demo
+     at the current width, including before the tour starts. */
+  .views,.hint{display:grid;grid-template-columns:minmax(0,1fr)}
   .views{min-width:0;container-type:inline-size}
+  .views > :global([role=tabpanel]),.hint p{grid-area:1/1;min-width:0}
   .rail {background:var(--bg-2);border-right:1px solid var(--line);padding:22px 12px}
   .tabs button {width:100%;font-size:14px;letter-spacing:-.015em;padding:13px 12px;text-align:left;color:var(--ink-dim);border-left:2px solid transparent;gap:12px}
   .tabs button:hover{background:var(--panel)}
@@ -178,6 +182,8 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
   .hint{margin:24px 12px 0;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-dim);line-height:1.65}
   footer{color:var(--muted);margin-top:16px;font-size:13px}
   .desktop-demo :global([hidden]){display:none!important}
+  .views > :global([role=tabpanel][inert]),.hint p[inert]{visibility:hidden}
+  .views > :global([role=tabpanel][inert] *){animation:none;transition:none}
   .desktop-demo :global([role=tabpanel]){min-height:clamp(525px,55cqw,605px)}
   .desktop-demo :global(.switch){border:1px solid var(--line-2);display:inline-flex;padding:2px;border-radius:4px;background:var(--bg-2)}
   .desktop-demo :global(.switch button){padding:6px 11px;font-size:13px;line-height:1.25;color:var(--ink-dim);border-radius:2px}
@@ -189,7 +195,7 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
   .desktop-demo :global(.go){display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);font-weight:520}
   .desktop-demo :global(.go:hover){text-decoration:underline}
   @media (prefers-reduced-motion:no-preference){
-    .desktop-demo :global([role=tabpanel]:not([hidden])){animation: reveal .24s ease-out}
+    .desktop-demo :global([role=tabpanel]:not([inert])){animation: reveal .24s ease-out}
     @keyframes reveal{from{opacity:.35;transform:translateY(4px)}}
   }
   @media(max-width:920px){

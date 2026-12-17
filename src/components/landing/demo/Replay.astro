@@ -44,7 +44,7 @@ const maxCost = Math.max(...(day?.rows.map(row=>row.spend) ?? []));
 const [hour,minute] = (frame?.label ?? "00:00").split(":").map(Number);
 const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
 ---
-<div role="tabpanel" id="demo-replay" aria-labelledby="tab-replay" hidden>
+<div role="tabpanel" id="demo-replay" aria-labelledby="tab-replay" inert>
   {day && <div class="replay" data-day={JSON.stringify({frames, peak:day.peak, projects:day.projects})}>
     <div class="demo-head">
       <div class="title">
@@ -286,6 +286,9 @@ const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
       speed.value = "1";
       seek(initial);
     });
+    // Hidden views still occupy their grid cell, so leaving the tab and
+    // scrolling the demo off screen are separate pause conditions.
+    new MutationObserver(() => { if (panel.inert) pause(); }).observe(panel,{attributeFilter:["inert"]});
     new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) pause(); }).observe(panel);
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
     seek(initial);
