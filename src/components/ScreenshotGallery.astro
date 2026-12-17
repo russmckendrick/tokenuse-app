@@ -1,306 +1,162 @@
 ---
-import "lightgallery/css/lightgallery.css";
-import "lightgallery/css/lg-thumbnail.css";
-import "lightgallery/css/lg-zoom.css";
-import desktopOverview from "../assets/desktop/001.png";
-import desktopAnalytics from "../assets/desktop/002.png";
-import desktopTools from "../assets/desktop/003.png";
-import desktopModels from "../assets/desktop/004.png";
-import desktopProjects from "../assets/desktop/005.png";
-import desktopConfig from "../assets/desktop/006.png";
-import desktopCoach from "../assets/desktop/007.png";
-import desktopScrollback from "../assets/desktop/008.png";
-import desktopMcp from "../assets/desktop/009.png";
-import desktopProjectDetail from "../assets/desktop/010.png";
-import desktopToolClaude from "../assets/desktop/tool-claude-code.png";
-import desktopToolCursor from "../assets/desktop/tool-cursor.png";
-import desktopToolCodex from "../assets/desktop/tool-codex.png";
-import desktopToolCopilot from "../assets/desktop/tool-copilot.png";
-import desktopToolGemini from "../assets/desktop/tool-gemini.png";
-import tuiOverview from "../assets/tui/001.png";
-import tuiDeepDive from "../assets/tui/002.png";
-import tuiUsage from "../assets/tui/003.png";
-import tuiSession from "../assets/tui/004.png";
-import tuiConfig from "../assets/tui/005.png";
-import tuiCoach from "../assets/tui/006.png";
-import tuiScrollback from "../assets/tui/007.png";
-
-interface Props {
-  variant?: "landing" | "docs";
-  platform?: "desktop" | "tui";
-}
-
-const { variant = "landing", platform = "desktop" } = Astro.props;
-const isLanding = variant === "landing";
-// The landing TUI feed gets terminal-window chrome and the animated demo card.
-const isTuiLanding = isLanding && platform === "tui";
-
-const desktopShots = [
-  {
-    image: desktopOverview,
-    platform: "Desktop",
-    title: "Overview",
-    caption: "KPI tiles, grouped limit gauges, activity, top projects, and top models.",
-    alt: "Token Use desktop app Overview screen showing cost, calls, sessions, cache hit rate, input and output totals, current limits grouped by tool, an activity chart, and top project and top model tables.",
-  },
-  {
-    image: desktopAnalytics,
-    platform: "Desktop",
-    title: "Analytics",
-    caption: "Daily tool composition, activity heatmap, shares, cache efficiency, and ranked tables.",
-    alt: "Token Use desktop app Analytics screen showing spend over time, daily spend stacked by tool, an hour-by-weekday activity heatmap, provider and tool share donuts, cache efficiency, and ranked usage tables.",
-  },
-  {
-    image: desktopCoach,
-    platform: "Desktop",
-    title: "Coach",
-    caption: "Report-card grade, per-group practice scores, priority findings, flow, and pace.",
-    alt: "Token Use desktop app Coach screen showing an overall B+ grade, rules clean and findings tiles, prompt quality, session hygiene, code review, and tool mastery scores with trend sparklines, priority findings, and flow and pace panels.",
-  },
-  {
-    image: desktopScrollback,
-    platform: "Desktop",
-    title: "Scrollback",
-    caption: "Full-text search across every archived transcript, grouped by session.",
-    alt: "Token Use desktop app Scrollback screen showing a search query with per-session grouped results, role-tagged and term-highlighted snippets, and match counts, filtered by tool and project.",
-  },
-  {
-    image: desktopTools,
-    platform: "Desktop",
-    title: "Tools",
-    caption: "Rolling 24-hour consoles for every supported tool, plus dedicated tool pages.",
-    alt: "Token Use desktop app Tools screen showing rolling 24-hour consoles for Claude Code, Codex, Copilot, Cursor, and Gemini with cost, calls, tokens, plan-limit gauges, and top models.",
-  },
-  {
-    image: desktopModels,
-    platform: "Desktop",
-    title: "Models",
-    caption: "Provider-grouped catalog with all five time ranges side by side.",
-    alt: "Token Use desktop app Models screen showing a provider-grouped model catalog with 24 hours, 7 days, 30 days, this month, and all time columns and an expandable per-tool breakdown.",
-  },
-  {
-    image: desktopProjects,
-    platform: "Desktop",
-    title: "Projects",
-    caption: "Uncapped project index — cost, avg per session, sessions, calls, and tool mix per row.",
-    alt: "Token Use desktop app Projects screen showing a full project index with cost, average per session, sessions, calls, last active, and tool mix for every project in the period.",
-  },
-  {
-    image: desktopProjectDetail,
-    platform: "Desktop",
-    title: "Project detail",
-    caption: "A single project's KPIs, tool split, By Activity, sessions, and discovered sources.",
-    alt: "Token Use desktop app project detail page showing KPI tiles for cost, calls, sessions, cache hit, and AI code output, an activity pulse, a per-tool split donut, top models, By Activity task categories, and the full session list.",
-  },
-  {
-    image: desktopConfig,
-    platform: "Desktop",
-    title: "Config",
-    caption: "Currency, pricing books, limit sync, Data Sources diagnostics, and desktop behavior.",
-    alt: "Token Use desktop app Config screen showing display currency, pricing and exchange-rate downloads, archive actions, limit sync, the Data Sources diagnostics panel, the sample data switch, and desktop settings.",
-  },
-  {
-    image: desktopMcp,
-    platform: "Desktop",
-    title: "MCP Server",
-    caption: "Opt-in loopback HTTP endpoint with a bearer token and a copyable claude mcp add command.",
-    alt: "Token Use desktop app Config MCP Server panel showing the enable toggle, the loopback endpoint and port, a masked bearer token with reveal and copy buttons, and a copyable claude mcp add command.",
-  },
+interface Props { platform: "tui" | "desktop" }
+const { platform } = Astro.props;
+const desktop = platform === "desktop";
+const screens = desktop ? [
+  ["", "Overview", "Landscape shows estimated spend across seven days, with a peak of $48.32."],
+  ["-bars", "Bars", "Bars compare daily spend over the same period."],
+  ["-analytics", "Analytics", "The timeline compares spend and calls for the selected period."],
+  ["-coach", "Coach", "See practice scores and the findings behind them."],
+  ["-projects", "Projects", "Compare the cost and tool mix of each project."],
+  ["-models", "Models", "Compare models by spend, calls and cache hits."],
+  ["-tools", "Tools", "Compare activity across tools over the rolling 24-hour window."],
+  ["-trace", "Trace", "Follow a project through the tools and models that contributed to its cost."],
+  ["-matrix", "Matrix", "Each cell compares a project and a tool on the same colour scale."],
+  ["-sessions", "Sessions", "Browse sessions by date, tool and project."],
+  ["-search", "Transcript search", "Matching prompts and replies are grouped by session."],
+  ["-call", "Call Detail", "The selected call shows the prompt, commands, token counts and cost."]
+] : [
+  ["overview", "Overview", "An activity graph and ranked tables show the last seven days of usage."],
+  ["deep-dive", "Deep Dive", "Compare project costs, top sessions and model efficiency."],
+  ["usage", "Usage", "Each tool shows its rolling 24-hour activity and available limits."],
+  ["coach", "Coach", "Inspect the grade and the findings behind each score."],
+  ["scrollback", "Scrollback", "Search prompts and replies across sessions."],
+  ["session", "Session", "Inspect individual calls in a sample session."],
+  ["config", "Config", "Check the display currency, pricing sources and local file paths."]
 ];
-
-// Dedicated per-tool pages — appended after the sidebar screens on both galleries.
-const desktopToolShots = [
-  {
-    image: desktopToolClaude,
-    platform: "Desktop",
-    title: "Claude Code",
-    caption: "The dedicated Claude Code page: 24-hour console, model windows, top projects, and sessions.",
-    alt: "Token Use desktop app Claude Code page showing the 24-hour console with per-model windows, plus top projects, top models, and top sessions.",
-  },
-  {
-    image: desktopToolCursor,
-    platform: "Desktop",
-    title: "Cursor",
-    caption: "Cursor's console with per-model usage beside its projects and sessions.",
-    alt: "Token Use desktop app Cursor page showing the 24-hour console with model usage, top projects, top models, and top sessions.",
-  },
-  {
-    image: desktopToolCodex,
-    platform: "Desktop",
-    title: "Codex",
-    caption: "Codex with plan limits, Spark model windows, and reset times.",
-    alt: "Token Use desktop app Codex page showing plan-limit gauges for five-hour and weekly windows, Spark model windows, model usage, top projects, and sessions.",
-  },
-  {
-    image: desktopToolCopilot,
-    platform: "Desktop",
-    title: "GitHub Copilot",
-    caption: "Copilot with AI Credits used, remaining allowance, and reset time.",
-    alt: "Token Use desktop app Copilot page showing the AI Credits monthly gauge with used and remaining credits, model usage, top projects, and sessions.",
-  },
-  {
-    image: desktopToolGemini,
-    platform: "Desktop",
-    title: "Gemini",
-    caption: "Gemini's console with per-model usage across the selected range.",
-    alt: "Token Use desktop app Gemini page showing the 24-hour console with Gemini 2.5 Pro and Flash usage, top projects, top models, and top sessions.",
-  },
-];
-
-const tuiShots = [
-  {
-    image: tuiOverview,
-    platform: "TUI",
-    title: "Overview",
-    caption: "The everyday summary in a keyboard-first layout.",
-    alt: "Token Use TUI overview showing cost, calls, sessions, cache hit, input and output tokens, activity pulse, project spend, model spend, shell commands, and MCP servers.",
-  },
-  {
-    image: tuiDeepDive,
-    platform: "TUI",
-    title: "Deep Dive",
-    caption: "Ranked projects, sessions, models, tools, commands, and MCP servers.",
-    alt: "Token Use TUI deep dive screen showing activity trend, by-project spend, top sessions, project spend by tool, model efficiency, shell commands, and MCP servers.",
-  },
-  {
-    image: tuiUsage,
-    platform: "TUI",
-    title: "Usage",
-    caption: "Rolling 24-hour tool consoles with plan-limit gauges and reset times.",
-    alt: "Token Use TUI usage screen showing Claude Code, Codex, Gemini, Cursor, and Copilot console usage panels with pulse charts, costs, calls, tokens, quota reset times, and plan names.",
-  },
-  {
-    image: tuiCoach,
-    platform: "TUI",
-    title: "Coach",
-    caption: "Overall grade, per-group scores, findings, and the advisory Setup panel.",
-    alt: "Token Use TUI Coach screen showing an overall practice grade, per-group scores, triggered findings with occurrence lines, and an advisory setup panel.",
-  },
-  {
-    image: tuiScrollback,
-    platform: "TUI",
-    title: "Scrollback",
-    caption: "Type a phrase, press Enter — grouped, term-highlighted transcript matches.",
-    alt: "Token Use TUI Scrollback screen showing a search input with per-session grouped results, role-tagged and term-highlighted snippets, and match counts.",
-  },
-  {
-    image: tuiSession,
-    platform: "TUI",
-    title: "Session",
-    caption: "Pick a session, then drill into its calls and prompts.",
-    alt: "Token Use TUI session picker open over Deep Dive, listing recent sessions by date, project, cost, and calls with a type-to-search filter.",
-  },
-  {
-    image: tuiConfig,
-    platform: "TUI",
-    title: "Config",
-    caption: "Currency, pricing sources, limit sidecars, quota sync, and cleanup.",
-    alt: "Token Use TUI configuration screen showing currency override, exchange rates, pricing books, limit sidecars, subscription quota sync, local files, and keyboard shortcuts.",
-  },
-];
-
-const gallery = platform === "tui"
-  ? {
-      id: "tui",
-      eyebrow: "TUI gallery",
-      title: "Terminal UI screens.",
-      note: "Five tabs plus session and config",
-      shots: tuiShots,
-    }
-  : {
-      id: "desktop",
-      eyebrow: "Desktop gallery",
-      title: "Desktop app screens.",
-      note: "Eight sidebar screens, project and MCP detail, and five tool pages",
-      shots: [...desktopShots, ...desktopToolShots],
-    };
+const url = (key: string, light = false) => `/media/${desktop ? light ? 'light' : 'dark' : 'tui-'}${key}.webp`;
 ---
 
-<section
-  class:list={["screenshot-gallery", `screenshot-gallery-${variant}`, `screenshot-gallery-${platform}`]}
-  aria-labelledby={`screenshot-gallery-title-${variant}-${gallery.id}`}
->
-  <header class="screenshot-gallery-top" {...(isLanding ? { "data-reveal": true } : {})}>
-    <div>
-      <p class="screenshot-gallery-eyebrow">{gallery.eyebrow}</p>
-      <h3 id={`screenshot-gallery-title-${variant}-${gallery.id}`}>{gallery.title}</h3>
-    </div>
-    <p class="screenshot-gallery-count">{gallery.note}</p>
-  </header>
-
-  <div class="screenshot-gallery-grid" data-lightgallery {...(isLanding ? { "data-reveal-group": true } : {})}>
-    {gallery.shots.map((shot, index) => (
-      <a
-        class="screenshot-gallery-link"
-        href={shot.image.src}
-        data-src={shot.image.src}
-        data-lg-size={`${shot.image.width}-${shot.image.height}`}
-        data-sub-html={`<strong>${shot.platform} / ${shot.title}</strong><span>${shot.caption}</span>`}
-        data-thumb={shot.image.src}
-        style={`--shot-index: ${index}; --i: ${index};`}
-        aria-label={`Open ${shot.platform} ${shot.title} screenshot`}
-        {...(isLanding ? { "data-reveal-child": true } : {})}
-      >
-        {isTuiLanding && (
-          <span class="tui-card-bar" aria-hidden="true">
-            <span class="tui-card-dots"><i></i><i></i><i></i></span>
-            <span class="tui-card-title">{shot.title}</span>
-          </span>
-        )}
-        <span class="screenshot-gallery-media">
-          <img
-            src={shot.image.src}
-            width={shot.image.width}
-            height={shot.image.height}
-            alt={shot.alt}
-            class="screenshot-gallery-image"
-            loading={index < 4 ? "eager" : "lazy"}
-            decoding="async"
-          />
-        </span>
-        <span class="screenshot-gallery-label">
-          <span>{shot.platform}</span>
-          <strong>{shot.title}</strong>
-        </span>
-      </a>
+<figure class="screens" aria-label={desktop ? "Desktop screenshots" : "Terminal screenshots"}>
+  <div class="choices" aria-label="Screens" role="group">
+    {screens.map(([key, name, description], index) => (
+      <button type="button" aria-pressed={index === 0} data-dark={url(key)}
+        data-light={url(key, true)} data-description={description}>{name}</button>
     ))}
   </div>
-</section>
+  <a class="screen-link" href={url(screens[0][0])} aria-label="Enlarge screenshot">
+    <img src={url(screens[0][0])} width={desktop?1860:3132} height={desktop?1200:1800}
+      alt={screens[0][2]} decoding="async" />
+  </a>
+  <figcaption>
+    <span aria-live="polite">{screens[0][2]}</span>
+    <button type="button" class="expand">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5"/>
+      </svg>
+      Enlarge
+    </button>
+  </figcaption>
+  <noscript>{screens.slice(1).map(([key, name]) => <a href={url(key)}>{name}</a>)}</noscript>
+  <dialog aria-label="Screenshot viewer">
+    <div class="viewer-bar">
+      <button type="button" data-prev aria-label="Previous screenshot">←</button>
+      <strong aria-live="polite"></strong>
+      <button type="button" data-next aria-label="Next screenshot">→</button>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close aria-label="Close viewer">✕</button>
+    </div>
+    <div class="viewport"><img alt="" /></div>
+  </dialog>
+</figure>
 
 <script>
-  import lightGallery from "lightgallery";
-  import lgThumbnail from "lightgallery/plugins/thumbnail";
-  import lgZoom from "lightgallery/plugins/zoom";
+  for (const figure of document.querySelectorAll<HTMLElement>(".screens")) {
+    const buttons = [...figure.querySelectorAll<HTMLButtonElement>(".choices button")];
+    const link = figure.querySelector<HTMLAnchorElement>(".screen-link")!;
+    const img = link.querySelector("img")!;
+    const caption = figure.querySelector("figcaption span")!;
+    const viewer = figure.querySelector("dialog")!;
+    const full = viewer.querySelector("img")!;
+    const zoom = viewer.querySelector<HTMLButtonElement>("[data-zoom]")!;
+    let selected = 0;
 
-  const gallerySelector = "[data-lightgallery]";
-
-  function initScreenshotGalleries() {
-    document.querySelectorAll<HTMLElement>(gallerySelector).forEach((gallery) => {
-      if (gallery.dataset.lightgalleryReady === "true") return;
-      gallery.dataset.lightgalleryReady = "true";
-
-      lightGallery(gallery, {
-        selector: ".screenshot-gallery-link",
-        plugins: [lgZoom, lgThumbnail],
-        licenseKey: "0000-0000-000-0000",
-        speed: 360,
-        mode: "lg-fade",
-        download: false,
-        counter: true,
-        thumbnail: true,
-        thumbWidth: 108,
-        thumbHeight: "72px",
-        actualSize: true,
-        zoomFromOrigin: true,
-        mobileSettings: {
-          controls: true,
-          showCloseIcon: true,
-          download: false,
-        },
-      });
+    function setZoom(enlarged: boolean) {
+      full.classList.toggle("enlarged", enlarged);
+      zoom.textContent = enlarged ? "Fit" : "Zoom in";
+    }
+    function select(index: number) {
+      selected = (index + buttons.length) % buttons.length;
+      const button = buttons[selected];
+      const {light, dark, description} = button.dataset;
+      img.src = link.href = (document.documentElement.dataset.theme === "light" ? light : dark)!;
+      img.alt = caption.textContent = description!;
+      buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(selected === i)));
+      viewer.querySelector("strong")!.textContent = button.textContent;
+      full.src = img.src;
+      full.alt = img.alt;
+      setZoom(false);
+    }
+    select(0);
+    function step(event: KeyboardEvent, from = selected) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      select(from + (event.key === "ArrowLeft" ? -1 : 1));
+      if (!viewer.open) buttons[selected].focus();
+    }
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      viewer.showModal();
     });
+    figure.querySelector(".expand")!.addEventListener("click", () => viewer.showModal());
+    buttons.forEach((button,i) => {
+      button.addEventListener("click", () => select(i));
+      button.addEventListener("keydown", event => step(event,i));
+    });
+    viewer.addEventListener("keydown", event => step(event));
+    viewer.querySelector("[data-close]")!.addEventListener("click", () => viewer.close());
+    viewer.querySelector("[data-prev]")!.addEventListener("click", () => select(selected-1));
+    viewer.querySelector("[data-next]")!.addEventListener("click", () => select(selected+1));
+    viewer.addEventListener("close", () => setZoom(false));
+    zoom.addEventListener("click", () => setZoom(!full.classList.contains("enlarged")));
+    full.addEventListener("click", event => {
+      const {offsetX,offsetY} = event;
+      const sx = offsetX/full.width, sy = offsetY/full.height;
+      const panel = full.parentElement!;
+      zoom.click();
+      panel.scrollLeft = full.width*sx - panel.clientWidth/2;
+      panel.scrollTop = full.height*sy - panel.clientHeight/2;
+    });
+    new MutationObserver(() => select(selected)).observe(document.documentElement, {attributeFilter:["data-theme"]});
   }
-
-  initScreenshotGalleries();
-  document.addEventListener("astro:page-load", initScreenshotGalleries);
 </script>
+
+<style>
+  .screens { margin: 0 0 32px; }
+  .choices { display: flex; flex-wrap: wrap; column-gap: clamp(12px,1.5vw,24px); margin-bottom: 14px; }
+  .choices button {
+    color: var(--ink-dim);
+    border-bottom: 2px solid transparent;
+    font: 520 14px/1.35 var(--font-sans);
+    padding: 8px 0;
+  }
+  .choices button:hover, .choices button[aria-pressed=true] { color: var(--ink); }
+  .choices button[aria-pressed=true] { border-color: var(--accent); }
+  .screen-link { display: block; border: 1px solid var(--line-2); cursor: zoom-in; }
+  .screen-link img { width:100%; height:auto; }
+  figcaption { display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    font-size:13px; color:var(--ink-dim); margin-top:12px; line-height:1.55; }
+  .expand { display:inline-flex; align-items:center; gap:7px; color:var(--accent); font-weight:520; }
+  .expand:hover { text-decoration:underline; }
+  :global(html:not(.js)) :is(.choices,.expand) { display:none; }
+  noscript a { margin-right:12px; }
+  :global(html:has(.screens dialog[open])) { overflow:hidden; }
+  dialog {
+    margin:auto;
+    color:var(--ink);
+    background:var(--bg);
+    border:1px solid var(--line-2);
+    width:min(96vw,1920px);
+    max-height:96dvh;
+  }
+  dialog::backdrop { background:#080a12c9; backdrop-filter:blur(5px); }
+  .viewer-bar { padding:6px; display:flex; align-items:center; gap:6px; border-bottom:1px solid var(--line); }
+  .viewer-bar strong { font-size:14px; font-weight:550; line-height:1.3; }
+  .viewer-bar button { min-width:36px; min-height:38px; color:var(--ink-dim); font-size:20px; }
+  .viewer-bar button:hover { color:var(--accent); }
+  .viewer-bar [data-zoom] { margin-left:auto; font:500 14px var(--font-sans); white-space:nowrap; }
+  .viewport { max-height:calc(96dvh - 64px); overflow:auto; overscroll-behavior:contain; }
+  .viewport img { width:100%; max-height:calc(96dvh - 64px); object-fit:contain; cursor:zoom-in; }
+  .viewport img.enlarged { width:auto; min-width:145%; max-width:none; max-height:none; cursor:zoom-out; }
+</style>

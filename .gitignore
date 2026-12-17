@@ -41,3 +41,6 @@ landing.jsx
 tweaks-panel.jsx
 /assets/
 /uploads/
+
+# Re-rendered by pnpm run record
+/public/media/

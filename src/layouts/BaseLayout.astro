@@ -47,10 +47,29 @@ const serializedJsonLd = jsonLd ? safeJsonLd(jsonLd) : "";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>document.documentElement.classList.add("js");</script>
+    <meta name="theme-color" content={LOGOMARK_COLORS.background} />
+    <script is:inline>
+      const root = document.documentElement;
+      root.classList.add("js");
+      const systemTheme = matchMedia("(prefers-color-scheme: light)");
+      let preference;
+      try { preference = localStorage.getItem("tokenuse-theme"); } catch {}
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      function applyTheme() {
+        root.dataset.theme = preference ?? (systemTheme.matches ? "light" : "dark");
+        themeColor.content = root.dataset.theme === "light" ? "#ffffff" : "#0a0a0e";
+      }
+      applyTheme();
+      systemTheme.addEventListener("change", applyTheme);
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-theme-toggle]")) return;
+        preference = root.dataset.theme === "light" ? "dark" : "light";
+        applyTheme();
+        try { localStorage.setItem("tokenuse-theme", preference); } catch {}
+      });
+    </script>
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content={LOGOMARK_COLORS.background} />
     <meta name="msapplication-TileColor" content={LOGOMARK_COLORS.background} />
     <meta name="msapplication-config" content="/browserconfig.xml" />
     <link rel="canonical" href={canonicalHref} />
@@ -63,8 +82,13 @@ const serializedJsonLd = jsonLd ? safeJsonLd(jsonLd) : "";
     <meta property="og:url" content={canonicalHref} />
     <meta property="og:image" content={ogImageHref} />
     <meta property="og:image:alt" content={ogImageAlt} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    {ogImage === DEFAULT_OG_IMAGE && (
+      <>
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="2400" />
+        <meta property="og:image:height" content="1260" />
+      </>
+    )}
     <meta name="twitter:card" content={twitterCard} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -78,16 +102,11 @@ const serializedJsonLd = jsonLd ? safeJsonLd(jsonLd) : "";
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color={LOGOMARK_COLORS.brass} />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Caveat:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     {serializedJsonLd && <script type="application/ld+json" is:inline set:html={serializedJsonLd} />}
     <PlausibleAnalytics />
   </head>
-  <body class={bodyClass} data-palette="broadcast" data-grain="true">
+  <body class={bodyClass}>
     <slot />
   </body>
 </html>

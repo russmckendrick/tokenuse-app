@@ -1,0 +1,184 @@
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
+import { cp, copyFile, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pipeline } from "node:stream/promises";
+import { chromium } from "playwright";
+import sharp from "sharp";
+import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
+import { posters } from "./posters.mjs";
+import { terminalScreens } from "./terminal.mjs";
+import { tour } from "./tour.mjs";
+
+const source = path.resolve(process.env.TOKENUSE_SOURCE_DIR ?? "../tokens");
+const desktop = path.join(source, "desktop");
+const output = path.resolve("public/media");
+const fps = 24;
+const socialOnly = process.argv.includes("--social-only");
+const ogImage = path.join(output, "tokenuse-og.jpg");
+
+// Pipe uncompressed frames without saving a multi-gigabyte intermediate.
+async function encode(file, frames, { width, height }, crf, filters = []) {
+  const encoder = spawn(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "rawvideo",
+      "-pixel_format",
+      "rgb24",
+      "-video_size",
+      width + "x" + height,
+      "-framerate",
+      String(fps),
+      "-i",
+      "-",
+      ...filters,
+      "-an",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:v",
+      "libx264",
+      "-threads",
+      "4",
+      "-preset",
+      "medium",
+      "-crf",
+      String(crf),
+      "-movflags",
+      "+faststart",
+      file,
+    ],
+    { stdio: ["pipe", "ignore", "inherit"] },
+  );
+  const [[status]] = await Promise.all([once(encoder, "close"), pipeline(frames, encoder.stdin)]);
+  if (status !== 0) throw new Error("Could not encode " + file);
+}
+
+// Use the pinned desktop frontend and its own toolchain. Only the shell
+// composition and native bridge are replaced. No Tauri or user files run.
+async function prepare(stage) {
+  const src = path.join(stage, "src");
+  await cp(path.join(desktop, "src"), src, { recursive: true });
+  await symlink(path.join(desktop, "node_modules"), path.join(stage, "node_modules"), "junction");
+  await copyFile(path.join(desktop, "vite.config.ts"), path.join(stage, "vite.config.ts"));
+  await copyFile(path.join(source, "src/copy/copy.json"), path.join(src, "copy.json"));
+  await copyFile("scripts/media/App.svelte.template", path.join(src, "App.svelte"));
+  await copyFile(path.join(stage, "terminal/samples.json"), path.join(src, "samples.json"));
+  await copyFile("scripts/media/sample.js", path.join(src, "sample.js"));
+  await writeFile(path.join(src, "api.ts"), 'export { api } from "./sample.js";');
+  await writeFile(path.join(stage, "package.json"), '{"type":"module","private":true}');
+  await writeFile(
+    path.join(stage, "index.html"),
+    '<!doctype html><html lang="en"><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>',
+  );
+  execFileSync(
+    process.execPath,
+    [path.join(desktop, "node_modules/vite/bin/vite.js"), "build", "--logLevel", "error"],
+    { cwd: stage, stdio: "inherit" },
+  );
+}
+
+async function record(stage, screens) {
+  const browser = await chromium.launch();
+  try {
+    console.log("Rendering Three.js artwork");
+    const preview = await posters(browser, stage, screens, {
+      encode,
+      fps,
+      exportLoops: !socialOnly && process.env.TOKENUSE_RECORD_LANDSCAPE === "1",
+    });
+    await mkdir(output, { recursive: true });
+    await copyFile(preview, ogImage);
+    if (socialOnly) return;
+    const viewport = { width: 1240, height: 800 };
+    const size = { width: 1860, height: 1200 };
+    const page = await browser.newPage({
+      viewport,
+      deviceScaleFactor: 1.5,
+      locale: "en-GB",
+      timezoneId: "UTC",
+      reducedMotion: "reduce",
+    });
+    page.setDefaultTimeout(7500);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error));
+    // The recorder serves only its own static bundle. Never fall through to a network request.
+    const origin = "https://capture.invalid";
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin || !/^\/(index\.html|assets\/[\w.-]+)$/.test(url.pathname))
+        return route.abort();
+      return route.fulfill({ path: path.join(stage, "dist", url.pathname) });
+    });
+    for (const theme of ["dark", "light"]) {
+      console.log("Recording", theme, "desktop tour");
+      await page.goto(origin + "/index.html?" + theme);
+      await page.locator(".hero .pin").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const poster = await page.screenshot();
+      await sharp(poster)
+        .webp({ quality: 94 })
+        .toFile(path.join(stage, theme + ".webp"));
+      await encode(
+        path.join(stage, theme + ".mp4"),
+        tour(page, fps, size, stage, theme),
+        size,
+        16,
+        ["-g", String(fps)],
+      );
+      for (const [label, key, ready] of [
+        ["Analytics", "analytics", ".analysis-stats"],
+        ["Coach", "coach", ".analysis-tabs"],
+        ["Projects", "projects", "section.projects"],
+        ["Models", "models", "section.models"],
+        ["Tools", "tools", "section.tools"],
+        ["Sessions", "sessions", "section.sessions-index"],
+      ]) {
+        await page.locator(".sidebar").getByRole("button", { name: label, exact: true }).click();
+        await page.locator(ready).first().waitFor();
+        await page.mouse.move(1, 1);
+        await page.evaluate(() => document.fonts.ready);
+        await sharp(await page.screenshot({ animations: "disabled" }))
+          .webp({ quality: 94 })
+          .toFile(path.join(stage, theme + "-" + key + ".webp"));
+        if (errors.length) throw errors[0];
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+if (
+  process.argv.includes("--if-missing") &&
+  existsSync(ogImage) &&
+  [
+    "landscape.webp",
+    "landscape-light.webp",
+    "light.mp4",
+    "dark.mp4",
+    "tui-overview.webp",
+    "dark-trace.webp",
+    "light-tools.webp",
+  ].every((name) => existsSync(path.join(output, name)))
+)
+  process.exit(0);
+
+const stage = await mkdtemp(path.join(tmpdir(), "tokenuse-site-"));
+try {
+  const screens = socialOnly ? [] : await terminalScreens(source, stage);
+  if (!socialOnly) await prepare(stage);
+  await record(stage, screens);
+  for (const name of await readdir(stage)) {
+    if (!/\.(mp4|webp|png)$/.test(name)) continue;
+    const directory = /^landscape-.*\.mp4$/.test(name) ? ".generated" : output;
+    await copyFile(path.join(stage, name), path.join(directory, name));
+  }
+  console.log("Recorded website media in", output);
+} finally {
+  await rm(stage, { recursive: true, force: true });
+}

@@ -67,7 +67,10 @@ function isActive(href: string): boolean {
   <main class:list={["docs-shell", hasHeadings && "docs-shell-has-toc"]}>
     <aside class="docs-sidebar" aria-label="Documentation navigation">
       <a class="docs-sidebar-title" href="/docs/">Documentation</a>
-      <nav>
+      <button class="docs-toggle" type="button" aria-expanded="false" aria-controls="docs-navigation">
+        Browse docs <span aria-hidden="true">⌄</span>
+      </button>
+      <nav id="docs-navigation">
         {navGroups.map((group) => (
           <div class="docs-nav-group">
             <p>{group.label}</p>
@@ -105,3 +108,10 @@ function isActive(href: string): boolean {
   </main>
   <SiteFooter />
 </BaseLayout>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>(".docs-toggle")!;
+  toggle.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+  });
+</script>

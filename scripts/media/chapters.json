@@ -1,0 +1,10 @@
+{
+  "seconds": 5,
+  "items": [
+    ["Overview", "Switch between Landscape and Bars to see when spending peaked at $48.32."],
+    ["Trace", "Follow a project into the tools and models behind it. Choose Codex to narrow the branches."],
+    ["Matrix", "Compare project and tool pairs on one colour scale. A cell shows how much each contributed to the other."],
+    ["Transcript search", "Find “calendar” in saved prompts and replies across all dates, including newer Codex sessions."],
+    ["Call Detail", "Open the matching session. Step through each call to compare its prompt, shell commands, tokens and estimated cost."]
+  ]
+}

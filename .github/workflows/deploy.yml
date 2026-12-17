@@ -42,7 +42,7 @@ jobs:
       - name: "👨‍💻 Checkout site"
         uses: actions/checkout@v6
 
-      - name: "📚 Checkout tokenuse docs"
+      - name: "📚 Checkout tokenuse app and docs"
         uses: actions/checkout@v6
         with:
           repository: russmckendrick/tokenuse
@@ -60,6 +60,16 @@ jobs:
 
       - name: "📦 Install dependencies"
         run: pnpm install --frozen-lockfile
+
+      - name: "Set up Rust for terminal captures"
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: "Install recording tools"
+        run: |
+          pnpm --dir "$TOKENUSE_SOURCE_DIR/desktop" install --frozen-lockfile
+          pnpm exec playwright install --with-deps --only-shell chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
 
       - name: "🔒 Security audit"
         run: pnpm audit

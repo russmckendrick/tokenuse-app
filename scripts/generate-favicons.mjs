@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { deflateSync } from "node:zlib";
 import {
@@ -85,6 +86,13 @@ function renderSvg({ background, fill = "url(#token-use-favicon-gradient)", padd
   const geometry = iconGeometry(size, padding);
   const gradient = fill.startsWith("url(")
     ? `  <defs>
+    <style>
+      @media (prefers-color-scheme: light) {
+        stop:first-child { stop-color: #a53add }
+        stop:nth-child(2) { stop-color: #6247e5 }
+        stop:last-child { stop-color: #3372f5 }
+      }
+    </style>
     <linearGradient id="token-use-favicon-gradient" x1="0" y1="${round(geometry.y)}" x2="0" y2="${round(
       geometry.y + LOGOMARK_VIEWBOX.height * geometry.scale,
     )}" gradientUnits="userSpaceOnUse">

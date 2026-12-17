@@ -1,34 +1,176 @@
 ---
-import ScreenshotGallery from "../ScreenshotGallery.astro";
-import VuDivider from "./VuDivider.astro";
+import chapters from "../../../scripts/media/chapters.json";
+const {items, seconds} = chapters;
 ---
 
-<section id="dashboard" class="band band-dashboard">
-  <div class="container section-head" data-reveal>
-    <div class="section-eyebrow">THE DASHBOARD</div>
-    <h2 class="section-h2">
-      A local dashboard that answers the only question that matters:
-      <span class="ink">where did it go?</span>
-    </h2>
-    <p class="section-lede">
-      The TUI and desktop app share the same archive, model registry, pricing, and report flow. The desktop is
-      an eight-screen sidebar app with dedicated pages per tool, a Coach page that grades how you work with 27
-      rules evaluated entirely on your machine, and Scrollback full-text search across every archived
-      transcript; the terminal keeps it tight with Overview, Deep Dive, Usage, Coach, and Scrollback. A
-      read-only MCP server can serve the same numbers to Claude Code or any MCP client, over stdio or a
-      loopback endpoint. In the terminal, press <kbd>1</kbd>-<kbd>5</kbd> for time ranges, <kbd>o</kbd>/<kbd>d</kbd>/<kbd>u</kbd> to switch pages, <kbd>/</kbd> for Scrollback, and <kbd>e</kbd> for reports.
-    </p>
-  </div>
-
-  <div class="container cam-block">
-    <ScreenshotGallery platform="desktop" />
-  </div>
-
-  <VuDivider />
-
-  <div class="tui-band">
-    <div class="container">
-      <ScreenshotGallery platform="tui" />
+<section id="dashboard" aria-labelledby="desktop-title">
+  <div class="wrap">
+    <div class="intro">
+      <div>
+        <div class="kicker">Desktop app</div>
+        <h2 id="desktop-title">From a spike to a single call.</h2>
+      </div>
+      <a href="/docs/guides/desktop-usage/">Desktop guide <span>→</span></a>
     </div>
+    <div class="tour">
+      <div class="chapters" role="group" aria-label="Tour chapters">
+        {items.map(([label, description], i) => (
+          <button type="button" data-start={seconds * i} aria-pressed={i === 0}>
+            <span>{label}</span>
+            <small>{description}</small>
+          </button>
+        ))}
+      </div>
+      <figure>
+        <div class="frame">
+          {["dark", "light"].map((theme) => (
+            <video controls playsinline muted preload="none" hidden={theme === "light"}
+              width="1860" height="1200" src={`/media/${theme}.mp4`} poster={`/media/${theme}.webp`}
+              aria-label={`Token Use desktop tour in ${theme} mode with sample data`}>
+              <a href={`/media/${theme}.mp4`}>Download desktop tour</a>
+            </video>
+          ))}
+        </div>
+        <figcaption>
+          <span>Sample data · {seconds * items.length}s</span>
+          <div class="themes" role="group" aria-label="Desktop preview theme">
+            <button type="button" aria-pressed="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 13A9 9 0 1 1 11 3a7.4 7.4 0 0 0 10 10Z"/>
+              </svg>
+              Dark
+            </button>
+            <button type="button" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1"/>
+              </svg>
+              Light
+            </button>
+          </div>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="caption" aria-live="polite">{items[0][1]}</div>
   </div>
 </section>
+
+<script>
+  const films = [...document.querySelectorAll<HTMLVideoElement>(".tour video")];
+  const themes = document.querySelectorAll<HTMLButtonElement>(".themes button");
+  const chapters = document.querySelectorAll<HTMLButtonElement>(".chapters button");
+  const caption = document.querySelector<HTMLElement>(".tour + .caption")!;
+  let active = films[0];
+
+  function play(at: number) {
+    active.currentTime = at;
+    active.play().catch(() => { active.focus(); });
+  }
+
+  document.querySelector("[data-tour-start]")?.addEventListener("click", () => play(0));
+  chapters.forEach(button => button.addEventListener("click", () => play(Number(button.dataset.start))));
+  function setFilm(i: number) {
+    if (films[i] === active) return;
+    const {currentTime, paused} = active;
+    active.pause();
+    active.hidden = true;
+    active = films[i];
+    active.hidden = false;
+    themes.forEach((theme, j) => theme.setAttribute("aria-pressed", String(i === j)));
+    if (!paused) play(currentTime);
+    else if (currentTime > 0 || active.readyState) active.currentTime = currentTime;
+  }
+  themes.forEach((button, i) => button.addEventListener("click", () => setFilm(i)));
+  const syncTheme = () => setFilm(document.documentElement.dataset.theme === "light" ? 1 : 0);
+  syncTheme();
+  new MutationObserver(syncTheme).observe(document.documentElement, {attributeFilter: ["data-theme"]});
+  for (const film of films) {
+    film.addEventListener("timeupdate", () => {
+      if (film !== active) return;
+      chapters.forEach((button, i) => {
+        const start = Number(button.dataset.start);
+        const next = Number(chapters[i+1]?.dataset.start ?? Infinity);
+        const selected = film.currentTime >= start && film.currentTime < next;
+        if (selected && button.getAttribute("aria-pressed") !== "true") {
+          caption.textContent = button.querySelector("small")!.textContent;
+        }
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    });
+  }
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) active.pause();
+  }).observe(document.querySelector(".tour")!);
+</script>
+
+<style>
+  #dashboard { padding-block: clamp(55px, 6.5vw, 115px); }
+  .intro, figcaption, .themes, .themes button { display: flex; align-items: center; }
+  .intro { justify-content: space-between; gap: 12px; margin-bottom: clamp(18px, 2.4vw, 40px); }
+  .intro a { color: var(--ink-dim); font-size: 14px; font-weight: 520; white-space: nowrap; }
+  .intro span { color: var(--accent); margin-left: 5px; }
+  .intro a:hover { color: var(--accent); }
+  .tour { display: grid; grid-template-columns: 24% minmax(0, 1fr); gap: 5%; }
+  .chapters { padding-top: .8vw; }
+  .chapters button {
+    display: block;
+    width: 100%;
+    padding: clamp(12px, 1.25vw, 24px) 0 clamp(12px, 1.25vw, 24px) clamp(14px, 1.7vw, 28px);
+    text-align: left;
+    color: var(--muted);
+    border-left: 2px solid var(--line-2);
+    line-height: 1.3;
+  }
+  .chapters button:hover { color: var(--ink); }
+  .chapters button[aria-pressed=true] { color: var(--ink); border-color: var(--accent); }
+  .chapters button span {
+    font-size: clamp(17px, 1.65vw, 27px);
+    font-weight: 540;
+    letter-spacing: -.038em;
+  }
+  small, .caption { display: none; color: var(--ink-dim); font-size: clamp(14px, 1.16vw, 17px); line-height: 1.6; }
+  button[aria-pressed=true] small { display: block; margin-top: 10px; }
+  figure { position: relative; min-width: 0; }
+  figure:before {
+    content: "";
+    position: absolute;
+    inset: -12% -7%;
+    background: radial-gradient(ellipse at 65% 20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
+                radial-gradient(ellipse at 30% 70%, #804fff21, transparent 64%);
+    z-index: -1;
+  }
+  .frame {
+    background: var(--bg);
+    box-shadow: var(--shadow-2);
+    border: 1px solid var(--line-2);
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  video { width: 100%; height: auto; aspect-ratio: 31/20; }
+  figcaption {
+    margin-top: 18px;
+    justify-content: space-between;
+    color: var(--muted);
+    font: 12px var(--mono);
+  }
+  .themes { border: 1px solid var(--line-2); border-radius: 4px; padding: 2px; }
+  .themes button { padding: 7px 12px; font: 500 13px var(--font-sans); gap: 7px; }
+  .themes button:hover { color: var(--ink); }
+  .themes svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .themes [aria-pressed=true] { background: var(--line); color: var(--ink); border-radius: 3px; }
+  @media (max-width: 920px) {
+    .tour { display: flex; flex-direction: column-reverse; gap: 15px; }
+    .chapters { display: flex; gap: 0 17px; flex-wrap: wrap; }
+    .chapters button { border-left: 0; border-bottom: 2px solid transparent; padding: 9px 0; width: auto; }
+    .chapters button span { font-size: 15px; letter-spacing: -.02em; }
+    .caption { display: block; margin-top: 14px; min-height: 5em; }
+    button[aria-pressed=true] small { display: none; }
+  }
+  @media (max-width: 640px) {
+    .intro { display: block; }
+    .intro h2 { text-wrap: balance; }
+    .themes button { padding-inline: 8px; }
+    figcaption { font-size: 11px; }
+    figure:before { inset: -8% -5%; }
+  }
+</style>

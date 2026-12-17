@@ -52,7 +52,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Guides",
     group: "Guides",
     order: 30,
-    description: "Use the desktop app's Overview, Analytics, Coach, Scrollback, Tools, Models, Projects, and Config screens plus tray Quick View.",
+    description: "Follow spend through Trace and Matrix, search session transcripts and inspect individual calls. Explore the desktop controls and tray Quick View.",
   },
   development: {
     navLabel: "Overview",
@@ -142,12 +142,12 @@ const DOC_META: Record<string, DocsPageOverride> = {
     description: "Codex rollout validation, token-count deltas, rate-limit snapshots, and project detection.",
   },
   "development/tools/cursor": {
-    navLabel: "Cursor",
+    navLabel: "Grok Build",
     eyebrow: "Tool parser",
     group: "Development",
     level: 1,
     order: 220,
-    description: "Cursor SQLite discovery, bubble and Agent KV parsing, estimation, and known limitations.",
+    description: "Grok Build (formerly Cursor) SQLite discovery, bubble and Agent KV parsing, estimation, and known limitations.",
   },
   "development/tools/copilot": {
     navLabel: "GitHub Copilot",

@@ -7,7 +7,7 @@ import { headerNav } from "../config/nav";
 <nav class="nav">
   <div class="nav-inner">
     <a class="brand" href="/">
-      <Logomark gradient gradientId="site-nav-bars-gradient" />
+      <Logomark size={27} gradient gradientId="site-nav-bars-gradient" />
       <span class="brand-word">Token Use</span>
     </a>
 
@@ -19,8 +19,9 @@ import { headerNav } from "../config/nav";
             class="nav-cta"
             {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
-            {item.icon && <NavIcon icon={item.icon} size={14} />}
+            {item.icon && <NavIcon icon={item.icon} size={18} />}
             <span>{item.label}</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
           </a>
         ) : (
           <a
@@ -28,13 +29,21 @@ import { headerNav } from "../config/nav";
             class="nav-text-link"
             {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
-            {item.icon && <NavIcon icon={item.icon} size={14} />}
+            {item.icon && <NavIcon icon={item.icon} size={18} />}
             {item.label}
           </a>
         )
       )}
     </div>
 
+    <button type="button" data-theme-toggle>
+      <span class="sun"><span class="sr-only">Switch to light mode</span>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+      </span>
+      <span class="moon"><span class="sr-only">Switch to dark mode</span>
+        <svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.4 7.4 0 0 0 10 10Z"/></svg>
+      </span>
+    </button>
     <details class="nav-menu">
       <summary aria-label="Open primary navigation">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -55,3 +64,20 @@ import { headerNav } from "../config/nav";
     </details>
   </div>
 </nav>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>(".nav-menu");
+  if (menu) {
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Element && (!menu.contains(event.target) || event.target.closest("a"))) {
+        menu.open = false;
+      }
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    });
+  }
+</script>

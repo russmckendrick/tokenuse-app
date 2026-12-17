@@ -17,7 +17,7 @@ export const LOGOMARK_GRADIENT_STOPS = Object.freeze([
 ]);
 
 export const LOGOMARK_COLORS = Object.freeze({
-  background: "#1c1612",
-  tile: "#2a1f17",
-  brass: "#d4a574",
+  background: "#0a0a0e",
+  tile: "#18181f",
+  brass: "#ff955e",
 });

@@ -1,62 +1,141 @@
 ---
-interface Props {
-  latestVersion: string;
-}
+import { GITHUB_URL } from "../../config/nav";
 
+interface Props { latestVersion: string }
 const { latestVersion } = Astro.props;
+const platforms = [
+  {
+    id: "macos", label: "macOS", note: "The desktop app requires Apple Silicon.",
+    commands: [
+      { name: "Desktop", code: "brew install --cask russmckendrick/tap/tokenuse-desktop" },
+      { name: "Terminal", code: "brew install russmckendrick/tap/tokenuse" }
+    ],
+  },
+  {
+    id: "linux", label: "Linux", note: "The desktop app also comes as a .deb or .rpm. See the guide for ARM64 builds.",
+    commands: [
+      { name: "Desktop · AMD64", code: linux("tokenuse-desktop-linux-amd64.AppImage") },
+      { name: "Terminal · AMD64", code: linux("tokenuse-linux-amd64") + " &&\nsudo install -m 0755 tokenuse-linux-amd64 /usr/local/bin/tokenuse" }
+    ],
+  },
+  {
+    id: "windows", label: "Windows", note: "Use PowerShell. Compare the terminal download’s SHA256 hash with the one on GitHub before running it.",
+    commands: [
+      { name: "Desktop", code: "winget install --id RussMckendrick.TokenUse -e" },
+      { name: "Terminal · AMD64", code: `Invoke-WebRequest -Uri "${GITHUB_URL}/releases/latest/download/tokenuse-windows-amd64.exe" -OutFile "tokenuse.exe"\nGet-FileHash .\\tokenuse.exe -Algorithm SHA256` }
+    ],
+  }
+];
+
+function linux(asset: string) {
+  const url = `${GITHUB_URL}/releases/latest/download/${asset}`;
+  return `curl -fLO ${url} &&\ncurl -fLO ${url}.sha256 &&\nsha256sum -c ${asset}.sha256 &&\nchmod +x ${asset}`;
+}
 ---
 
-<section id="install" class="band band-install">
-  <div class="smpte-strip" aria-hidden="true">
-    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  </div>
-  <div class="container">
-    <div class="install-card" data-reveal>
-      <div class="install-head">
-        <div class="section-eyebrow on-dark">GET STARTED</div>
-        <h2 class="install-h2">Install the current release.</h2>
-        <p class="install-sub">Use Homebrew on macOS, or pull checksummed TUI and desktop builds from GitHub Releases for Linux and Windows.</p>
-      </div>
-
-      <div class="install-tabs" role="tablist" aria-label="Install commands">
-        <input checked type="radio" name="install-command" id="install-macos" />
-        <label class="install-tab" for="install-macos">macOS</label>
-        <input type="radio" name="install-command" id="install-linux" />
-        <label class="install-tab" for="install-linux">Linux</label>
-        <input type="radio" name="install-command" id="install-windows" />
-        <label class="install-tab" for="install-windows">Windows</label>
-
-        <div class="install-panels">
-          <div class="install-panel install-panel-macos">
-            <button class="install-copy" type="button" aria-label="Copy macOS install commands">copy</button>
-            <pre class="install-cmd"><span class="install-prompt">$</span> brew install russmckendrick/tap/tokenuse
-<span class="install-prompt">$</span> tokenuse
-
-<span class="install-prompt">$</span> brew install --cask russmckendrick/tap/tokenuse-desktop
-<span class="install-prompt">$</span> open -a "Token Use"</pre>
-          </div>
-          <div class="install-panel install-panel-linux">
-            <button class="install-copy" type="button" aria-label="Copy Linux install commands">copy</button>
-            <pre class="install-cmd"><span class="install-prompt">$</span> curl -L -o tokenuse https://github.com/russmckendrick/tokenuse/releases/latest/download/tokenuse-linux-amd64
-<span class="install-prompt">$</span> chmod +x tokenuse
-<span class="install-prompt">$</span> sudo install -m 0755 tokenuse /usr/local/bin/tokenuse
-<span class="install-prompt">$</span> tokenuse</pre>
-          </div>
-          <div class="install-panel install-panel-windows">
-            <button class="install-copy" type="button" aria-label="Copy Windows install commands">copy</button>
-            <pre class="install-cmd"><span class="install-prompt">PS&gt;</span> Invoke-WebRequest -Uri "https://github.com/russmckendrick/tokenuse/releases/latest/download/tokenuse-windows-amd64.exe" -OutFile "tokenuse.exe"
-<span class="install-prompt">PS&gt;</span> .\tokenuse.exe</pre>
-          </div>
-        </div>
-      </div>
-
-      <div class="install-foot">
-        <span>TUI: macOS - Linux - Windows</span>
-        <span>-</span>
-        <span>Desktop: macOS - Linux - Windows</span>
-        <span>-</span>
-        <span>{latestVersion}</span>
-      </div>
+<section id="install" class="wrap">
+  <div>
+    <div class="kicker">Install · {latestVersion}</div>
+    <h2>Get Token Use</h2>
+    <p>Choose the desktop app, the terminal UI or both. They share one local archive, so update them together.</p>
+    <div class="links">
+      <a href="/docs/guides/installation/">Installation guide →</a>
+      <a href={GITHUB_URL + "/releases/latest"}>Downloads and checksums ↗</a>
     </div>
   </div>
+  <fieldset>
+    <legend class="sr-only">Choose an operating system</legend>
+    {platforms.map(({ id, label }, i) => (
+      <label>
+        <input type="radio" name="os" value={id} checked={i === 0} class="sr-only" />
+        {label}
+      </label>
+    ))}
+    {platforms.map(({ id, label, commands, note }) => (
+      <div class="commands" data-os={id}>
+        {commands.map(({ name, code }) => (
+          <div class="command">
+            <div>{name}
+              <button type="button" aria-label={`Copy ${label} ${name} commands`} hidden>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>
+                </svg>
+                <span aria-live="polite">Copy</span>
+              </button>
+            </div>
+            <pre><code>{code}</code></pre>
+          </div>
+        ))}
+        <p>{note}</p>
+      </div>
+    ))}
+  </fieldset>
 </section>
+
+<script>
+  if (navigator.clipboard) {
+    document.querySelectorAll<HTMLButtonElement>(".command button").forEach((button) => {
+      button.hidden = false;
+      const status = button.querySelector("span")!;
+      const code = button.closest(".command")!.querySelector("code")!;
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? "");
+          status.textContent = "Copied";
+        } catch {
+          status.textContent = "Select to copy";
+          window.getSelection()?.selectAllChildren(code);
+        }
+        setTimeout(() => { status.textContent = "Copy"; }, 2000);
+      });
+    });
+  }
+</script>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 8%;
+    padding-block: clamp(68px, 9vw, 150px);
+  }
+  .links { display: grid; gap: 12px; margin-top: 24px; }
+  a { font-weight: 520; color: var(--accent); font-size: 15px; width: fit-content; }
+  a:hover { text-decoration: underline; }
+  fieldset { min-width: 0; }
+  label {
+    display: inline-block;
+    cursor: pointer;
+    padding: 8px 14px 14px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  label:has(:checked) { border-color: var(--accent); color: var(--ink); }
+  .commands { border-top: 1px solid var(--line); display: none; }
+  fieldset:has([value="macos"]:checked) [data-os="macos"],
+  fieldset:has([value="linux"]:checked) [data-os="linux"],
+  fieldset:has([value="windows"]:checked) [data-os="windows"] { display: block; }
+  .command { margin-block: 20px; }
+  .command div, button:not([hidden]) { display: flex; align-items: center; gap: 7px; }
+  .command div { justify-content: space-between; font-weight: 520; font-size: 14px; }
+  button { color: var(--ink-dim); font-size: 13px; padding: 6px; }
+  button:hover { color: var(--accent); }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 16px;
+    background: var(--panel);
+    color: color-mix(in srgb, var(--ink) 45%, var(--accent));
+    font: 13px/1.8 var(--mono);
+    border: 1px solid var(--line);
+    margin-top: 6px;
+  }
+  .commands p { color: var(--muted); font-size: 14px; }
+  @media (max-width: 800px) {
+    section { grid-template-columns: 100%; gap: 36px; }
+    label { font-size: 14px; padding-inline: 10px; }
+  }
+</style>

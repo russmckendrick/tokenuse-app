@@ -1,0 +1,64 @@
+<script>
+ import {snapshot, session} from './sample';
+ import samples from './samples.json';
+ import Analytics from './routes/AnalyticsPage.svelte';
+ import Coach from './routes/CoachPage.svelte';
+ import Projects from './routes/ProjectsPage.svelte';
+ import Models from './routes/ModelsPage.svelte';
+ import Sessions from './routes/SessionsPage.svelte';
+ import ToolIndex from './views/ToolIndex.svelte';
+ import Toolbar from './shell/Toolbar.svelte';
+ import PageHeader from './shell/PageHeader.svelte';
+ import Sidebar from './shell/Sidebar.svelte';
+ import StatusBar from './shell/StatusBar.svelte';
+ import Overview from './routes/OverviewPage.svelte';
+ import Flow from './routes/FlowPage.svelte';
+ import Scrollback from './routes/ScrollbackPage.svelte';
+ import Session from './views/SessionView.svelte';
+ let page=$state('overview'),light=location.search === '?light';
+ document.documentElement.dataset.theme=light?'light':'dark';
+ const copy=snapshot.copy;
+ let route=$derived({page});
+ let title=$derived(copy.desktop[page]??copy.nav[page]);
+ const sampleSnapshot={...snapshot, source:"sample",usage:samples.usage,sessions:samples.sessions};
+ let list=$derived(['session','scrollback','projects','models','tools','sessions'].includes(page));
+ const openSession=()=>page='session';
+ const nav=(r)=>page=r.page;
+</script>
+<div class="app-shell">
+  <Toolbar {copy} {title} {route} {light} collapsed={false} canBack={page!=='overview'} canForward={false}/>
+  <Sidebar snapshot={sampleSnapshot} {route} collapsed={false} navigate={nav}/>
+  <div class="content">
+    {#if !['scrollback','session','tools'].includes(page)}
+     <PageHeader {copy} overview={page==='overview'} routeKey={page} {snapshot} pendingPeriod={null}/>
+    {/if}
+    <main class="page-scroll" class:overview={page==='overview'} class:list-route={list}>
+     {#key page}
+      <div class="route-view">
+      {#if page==='overview'}
+       <Overview {snapshot} {light} navigate={nav} {openSession}/>
+      {:else if page==='matrix'||page==='trace'}
+       <Flow {snapshot} matrix={page==='matrix'} navigate={nav} {openSession}/>
+      {:else if page==='analytics'}
+       <Analytics snapshot={sampleSnapshot} {openSession}/>
+      {:else if page==='coach'}
+       <Coach snapshot={sampleSnapshot} {openSession}/>
+      {:else if page==='projects'}
+       <Projects snapshot={sampleSnapshot}/>
+      {:else if page==='models'}
+       <Models snapshot={sampleSnapshot}/>
+      {:else if page==='tools'}
+       <ToolIndex snapshot={sampleSnapshot} navigate={nav}/>
+      {:else if page==='sessions'}
+       <Sessions snapshot={sampleSnapshot} {openSession}/>
+      {:else if page==='session'}
+       <Session {snapshot} {session} backLabel="Sessions"/>
+      {:else}
+       <Scrollback {snapshot} {openSession}/>
+      {/if}
+      </div>
+     {/key}
+    </main>
+  </div>
+  <StatusBar {copy} source="sample" currency="USD" hints={copy.keymap.footers.desktop} sortLabel="Spend"/>
+</div>

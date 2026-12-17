@@ -7,10 +7,12 @@
   "scripts": {
     "favicons": "node scripts/generate-favicons.mjs",
     "sync:docs": "node scripts/sync-tokenuse-docs.mjs",
-    "dev": "pnpm run sync:docs && pnpm run favicons && CLOUDFLARE_ENV=dev astro dev",
-    "build": "pnpm run sync:docs && pnpm run favicons && astro build",
+    "dev": "pnpm run sync:docs && pnpm run favicons && node scripts/media/record.mjs --if-missing && CLOUDFLARE_ENV=dev astro dev",
+    "build": "pnpm run sync:docs && pnpm run favicons && pnpm run record && astro build",
     "preview": "astro preview",
-    "check": "pnpm run sync:docs && pnpm run favicons && astro check"
+    "check": "pnpm run sync:docs && pnpm run favicons && node --test scripts/*.test.mjs scripts/media/*.test.mjs && astro check",
+    "record": "node scripts/media/record.mjs",
+    "social": "node scripts/media/record.mjs --social-only"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
@@ -19,11 +21,14 @@
     "@plausible-analytics/tracker": "^0.4.7",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.7",
-    "astro-mermaid": "^2.2.0",
-    "lightgallery": "^2.9.0",
-    "mermaid": "^11.17.2",
+    "pele": "1.13.0",
     "tailwindcss": "^4.3.3",
+    "three": "0.186.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.156.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "sharp": "0.35.6"
   }
 }

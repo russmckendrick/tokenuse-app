@@ -1,25 +1,42 @@
 ---
-import dashboardOverview from "../../assets/dashboard-overview.svg?url";
+import ScreenshotGallery from "../ScreenshotGallery.astro";
 ---
 
-<figure class="dashboard-shell" aria-label="Actual tokenuse dashboard export in a terminal frame">
-  <div class="dashboard-shell-bar" aria-hidden="true">
-    <div class="dashboard-shell-dots">
-      <span class="dashboard-shell-dot dashboard-shell-dot-red"></span>
-      <span class="dashboard-shell-dot dashboard-shell-dot-yellow"></span>
-      <span class="dashboard-shell-dot dashboard-shell-dot-green"></span>
+<section id="terminal" aria-labelledby="terminal-title">
+  <div class="wrap">
+    <div class="copy">
+      <div class="kicker">Terminal UI</div>
+      <h2 id="terminal-title">Stay in the shell.</h2>
+      <p>Open the same local archive in your terminal. Press <kbd>p</kbd> for a project, <kbd>m</kbd> for a model or <kbd>/</kbd> to search your transcripts.</p>
+      <div class="command"><span aria-hidden="true">$</span> tokenuse --sample</div>
+      <p>For scripts, <code>tokenuse status</code> prints a one-line summary. Local assistants can query the archive through the read-only MCP server.</p>
+      <div class="links">
+        <a href="/docs/guides/tui-usage/">Terminal guide →</a>
+        <a href="/docs/development/mcp-server/">MCP server →</a>
+      </div>
     </div>
-    <div class="dashboard-shell-title">tokenuse dashboard export</div>
-    <div class="dashboard-shell-meta">SVG</div>
+    <ScreenshotGallery platform="tui" />
   </div>
-  <div class="dashboard-shell-screen">
-    <img
-      src={dashboardOverview}
-      width="1800"
-      height="1608"
-      alt="The tokenuse terminal dashboard showing cost, calls, sessions, cache hit, daily activity, model spend, project spend by tool, shell commands, MCP servers, and core tools."
-      loading="lazy"
-      decoding="async"
-    />
-  </div>
-</figure>
+</section>
+
+<style>
+  section {
+    background:var(--bg-2);
+    border-block: 1px solid var(--line);
+    padding-block:clamp(56px,7vw,104px);
+  }
+  .wrap { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); align-items:center; gap:7%; }
+  .copy { grid-column:2; grid-row:1; }
+  .copy p { font-size:clamp(16px,1.22vw,19px); }
+  code, kbd, .command { font-family:var(--mono); font-size:.9em; color:var(--ink); }
+  kbd { background:var(--panel); border:1px solid var(--line-2); border-radius:3px; padding:0 5px; }
+  .command { margin:22px 0; border-left:2px solid var(--accent); background:var(--panel); padding:12px 15px; }
+  .command span { color:var(--accent); user-select:none; }
+  .links { display:flex; gap:12px 22px; flex-wrap:wrap; margin-top:24px; }
+  .links a { color:var(--accent); font-size:14px; font-weight:520; }
+  .links a:hover { text-decoration:underline; }
+  @media (max-width:1000px) {
+    .wrap { display:block; }
+    .copy { margin-bottom:24px; }
+  }
+</style>

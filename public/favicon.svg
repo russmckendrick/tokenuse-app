@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
   <defs>
+    <style>
+      @media (prefers-color-scheme: light) {
+        stop:first-child { stop-color: #a53add }
+        stop:nth-child(2) { stop-color: #6247e5 }
+        stop:last-child { stop-color: #3372f5 }
+      }
+    </style>
     <linearGradient id="token-use-favicon-gradient" x1="0" y1="40.96" x2="0" y2="471.04" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFC06A"/>
       <stop offset="45%" stop-color="#FF9A4D"/>
