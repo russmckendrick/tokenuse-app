@@ -16,6 +16,12 @@ pnpm run dev
 
 On a fresh Linux machine, add `--with-deps` to the Playwright install command. If the source variable is unset, the existing default is `../tokens`. Use the same app tag or commit to replay a release build.
 
+## Preview the demo and guides
+
+Open [the desktop demo](https://tokenuse.app/#dashboard) or visit `/#dashboard` on the dev server. Choose a project in Overview to follow its spend in Trace. Compare tools in Matrix, search for `calendar` in Transcript search and open the first result. Use the arrow keys in the call list to inspect individual requests. Reset restores the sample and Play demo starts the guided pass.
+
+Edit product guides and development pages in `$TOKENUSE_SOURCE_DIR/docs/`. Restart `pnpm run dev` after edits to sync the Markdown and rewrite relative links. The generated copy in `.generated/tokenuse-docs/` is replaced on every sync. Release pages use GitHub Releases and skip `docs/releases/`.
+
 ## Generate media and check the site
 
 ```sh
@@ -50,8 +56,23 @@ Run `pnpm run social` to export the Three.js graph without building the app or r
 | `tokenuse-banner` | 3000 × 1000 | Wide profile banner |
 | `tokenuse-graph-4k` | 3840 × 2160 | Graph without text or branding |
 
-The website uses the dark `tokenuse-og.jpg` at 2400 × 1260 for Open Graph and Twitter cards. The previous `/opengraph/tokenuse-og.png` URL serves a 1200 × 630 copy. Static previews omit dates and show the same illustrative peak as the homepage. To change the GitHub repository preview, use the [repository social preview settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
+The website uses the dark `tokenuse-og.jpg` at 2400 × 1260 for Open Graph and Twitter cards. The previous `/opengraph/tokenuse-og.png` URL serves a 1200 × 630 copy. Static previews omit dates and show the same illustrative peak as the homepage. The app repository has a separate [GitHub social preview](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview). To refresh it, upload `.generated/social/tokenuse-github-dark.png` in the settings for `russmckendrick/tokenuse`.
 
 ## Deployment
 
-GitHub Actions checks out the app release tag on release dispatch and the main branch for regular builds. Cloudflare Workers deployment runs on pushes to main, manual dispatches and release dispatches. Pull requests run the build without deploying.
+The [deployment workflow](https://github.com/russmckendrick/tokenuse-app/actions/workflows/deploy.yml) checks, builds and deploys the site to Cloudflare Workers on website code pushes to `main`. Pull requests run the checks and build only. A `tokenuse-release` event selects the app tag in `client_payload.release_tag` for both docs and media. Other builds use the app's `main` branch.
+
+Changes to the app's docs or this repository's root Markdown files alone skip automatic deployment. To publish updated guides between releases, push the app docs to `main`, then trigger a build using both repositories' `main` branches.
+
+```sh
+gh workflow run deploy.yml --repo russmckendrick/tokenuse-app --ref main
+```
+
+Once the workflow succeeds, open the updated guide and [try the demo](https://tokenuse.app/#dashboard). Check the guide's Markdown response and confirm both recordings return HTTP 206 with a matching `Content-Range` for a partial request.
+
+```sh
+curl -fsS -H 'Accept: text/markdown' https://tokenuse.app/docs/guides/desktop-usage/ | sed -n '1,12p'
+for theme in dark light; do
+  curl -fsS --range 0-511 -D - -o /dev/null "https://tokenuse.app/media/$theme.mp4"
+done
+```
