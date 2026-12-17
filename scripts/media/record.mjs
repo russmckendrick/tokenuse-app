@@ -178,7 +178,7 @@ async function record(stage, screens) {
 if (
   process.argv.includes("--if-missing") &&
   existsSync(ogImage) &&
-  existsSync(".generated/quality.json") &&
+  existsSync(".generated/scorecards.json") &&
   [
     "landscape.webp",
     "landscape-light.webp",
@@ -201,20 +201,27 @@ try {
     await prepare(stage);
     // Share the desktop's coverage checks and ordering. Publish only the
     // plotted values from the isolated sample, never the raw call rows.
-    const { qualityPoints, frontier } = await import(pathToFileURL(path.join(desktop, "src/lib/quality.ts")));
+    const { suites, pricedScores, scorecard, frontier } = await import(pathToFileURL(path.join(desktop, "src/lib/quality.ts")));
     const { simulation } = JSON.parse(await readFile(path.join(stage, "terminal/samples.json"), "utf8"));
+    const rows = simulation.quality.scores;
+    const priced = pricedScores(simulation, rows, -1, -1);
     const data = {};
-    for (const suite of ["arena", "coding", "long_agentic", "mirrorcode"]) {
-      const points = qualityPoints(simulation, suite, -1, -1);
+    for (const suite of suites) {
+      const points = priced.filter(point => point.suite === suite);
       if (!points.length) throw new Error("Missing sample scores for " + suite);
       const steps = new Set(frontier(points));
       data[suite] = points.map(point => ({
-        label: point.entity.label, effort: point.effort, score: point.score,
+        target: point.target, label: point.entity.label, effort: point.effort, score: point.score,
         cost: point.cost, frontier: steps.has(point),
       }));
     }
+    const profiles = {};
+    for (const target of new Set(priced.map(point => point.target))) {
+      profiles[target] = Object.fromEntries(scorecard(rows, priced, target).map(({ suite, run, maximum }) =>
+        [suite, run ? { score: run.score, effort: run.effort, maximum } : null]));
+    }
     await mkdir(".generated", { recursive: true });
-    await writeFile(".generated/quality.json", JSON.stringify({ prefix: simulation.prefix, data }));
+    await writeFile(".generated/scorecards.json", JSON.stringify({ prefix: simulation.prefix, data, profiles }));
   }
   await record(stage, screens);
   for (const name of await readdir(stage)) {

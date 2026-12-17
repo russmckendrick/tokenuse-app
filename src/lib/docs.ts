@@ -52,7 +52,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Guides",
     group: "Guides",
     order: 30,
-    description: "Replay a day, explore changes in spending and compare models by cost and coding score. Trace a spike back to an individual call.",
+    description: "Pause the Overview landscape, replay a day or investigate a change in spend. Compare model scorecards with the cost of your calls.",
   },
   development: {
     navLabel: "Overview",
@@ -94,7 +94,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Development",
     group: "Development",
     order: 120,
-    description: "Follow model prices, cache rates and coding benchmarks from the source data to the local pricing book.",
+    description: "Follow prices and seven benchmarks from their sources to the local pricing book. See how the weekly refresh checks new LiveBench editions.",
   },
   "development/local-development": {
     navLabel: "Local development",
