@@ -182,6 +182,7 @@ if (
   existsSync(ogImage) &&
   existsSync(".generated/scorecards.json") &&
   existsSync(".generated/day-replay.json") &&
+  JSON.parse(await readFile(".generated/day-replay.json", "utf8")).rows &&
   [
     "landscape.webp",
     "landscape-light.webp",
@@ -229,12 +230,19 @@ try {
     // Reuse the tagged desktop's minute grouping, ranking and peak selection.
     const { replayFrames } = await import(pathToFileURL(path.join(desktop, "src/lib/flowData.ts")));
     const day = sampleReplay(sampleFlow(tools).data);
-    const { frames, projects, peak } = replayFrames(day.minutes, day.rows);
+    const { frames, projects, peak, ordered } = replayFrames(day.minutes, day.rows);
     await writeFile(".generated/day-replay.json", JSON.stringify({
       peak,
-      frames: frames.map(({ time, spend, activity, calls, tokens, sessions }) => ({
+      rows: ordered.map(({ bucket, ids, spend, calls, tokens }) => ({
+        bucket, calls, tokens, spend,
+        project: day.entities[ids[0]].label,
+        tool: day.entities[ids[1]].label,
+        model: day.entities[ids[2]].label,
+        lane: projects.findIndex(p => p.id === ids[0] || p.id === null),
+      })),
+      frames: frames.map(({ time, spend, activity, calls, tokens, sessions, end }) => ({
         label: new Date(time * 1000).toISOString().slice(11, 16),
-        spend, activity, calls, tokens, sessions,
+        spend, activity, calls, tokens, sessions, end,
       })),
       projects: projects.map(({ id, calls, spend, busiest }) => ({
         name: id === null ? "Other projects" : day.entities[id].label, calls, spend, busiest,

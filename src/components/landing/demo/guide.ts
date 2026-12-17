@@ -135,5 +135,13 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
     },
     { threshold: [0, 0.3] },
   ).observe(root);
+  function openReplay() {
+    if (location.hash !== "#replay-day") return;
+    stop();
+    show("replay");
+    root.scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", openReplay);
+  openReplay();
   update();
 }
