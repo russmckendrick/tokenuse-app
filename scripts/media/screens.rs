@@ -23,7 +23,6 @@ fn main() {
     let samples = serde_json::json!({
         "simulation": app.comparison(Some("claude-opus-5-5")),
         "changes": app.comparison(None),
-        "replay": app.day_replay(None),
         "analytics": app.analytics_for(app.period,app.tool,&app.project_filter),
         "coach": data::coach_sample(app.period),
         "projects": app.project_index(),

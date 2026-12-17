@@ -47,20 +47,22 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
   cue(0.21, ".day:nth-last-child(4)");
   cue(0.44, ".day:nth-last-child(2)");
   cue(0.68, "#demo-overview .switch button:last-child");
-  cue(1, "#tab-trace", () => show("trace"));
-  cue(1.48, ".arms button:nth-of-type(2)");
-  cue(2, ".flow-footer .go", () => show("matrix"));
-  cue(2.35, '[data-row="1"][data-col="0"]');
-  cue(2.7, '[data-row="0"][data-col="1"]');
-  cue(3, "#tab-search", () => {
+  cue(1, "#tab-replay", () => show("replay"));
+  cue(1.48, "#demo-replay [data-peak]");
+  cue(2, "#tab-trace", () => show("trace"));
+  cue(2.48, ".arms button:nth-of-type(2)");
+  cue(3, ".flow-footer .go", () => show("matrix"));
+  cue(3.35, '[data-row="1"][data-col="0"]');
+  cue(3.7, '[data-row="0"][data-col="1"]');
+  cue(4, "#tab-search", () => {
     search("");
     show("search");
   });
-  cue(3.23, "#demo-search input", () => search("c"));
+  cue(4.23, "#demo-search input", () => search("c"));
   for (let i = 2; i <= 8; i++)
-    actions.push([3.23 + (i - 1) * 0.06, () => search("calendar".slice(0, i))]);
-  cue(4, ".matches .result", () => show("detail"));
-  cue(4.59, ".split:not([hidden]) [aria-label='Next call']");
+    actions.push([4.23 + (i - 1) * 0.06, () => search("calendar".slice(0, i))]);
+  cue(5, ".matches .result", () => show("detail"));
+  cue(5.59, ".split:not([hidden]) [aria-label='Next call']");
   function tick(now: number) {
     if (last) elapsed += Math.min(150, now - last);
     last = now;

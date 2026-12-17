@@ -1,0 +1,194 @@
+---
+import { money, count } from "../../../lib/demo";
+
+type Frame = { label: string; spend: number; activity: number; calls: number; tokens: number; sessions: number };
+type Project = { name: string; calls: number[]; spend: number[]; busiest: number };
+type Day = { peak: number; frames: Frame[]; projects: Project[] };
+// The check job runs on a clean checkout before media generation.
+const files = import.meta.glob<Day>("/.generated/day-replay.json", { eager: true, import: "default" });
+const day = Object.values(files)[0];
+const frames = day?.frames ?? [];
+const last = frames.length - 1;
+const initial = Math.floor(last * 0.32);
+const frame = frames[initial];
+const x = (i:number) => +(i / last * 1000).toFixed(2);
+const y = (n:number) => +(128 - (n / frames[last].spend) * 120).toFixed(2);
+const values = frames.map(f => f.spend);
+const ridge = (series:number[]) => series.map((v,i) =>
+  (i ? "H" + x(i) + "V" : "M0 ") + y(v)).join("");
+const colors = ["var(--accent)", "var(--green)", "var(--replay-purple)", "var(--replay-cyan)", "var(--replay-pink)"];
+const bands = day?.projects.map((p,i) => {
+  const path = ridge(values);
+  p.spend.forEach((amount,j) => values[j] -= amount);
+  let area = path + "V" + y(values[last]);
+  for (let j = last - 1; j >= 0; j--) area += "V" + y(values[j]) + "H" + x(j);
+  return { ...p, color:colors[i], area:area+"Z" };
+});
+function bars(calls:number[],start:number,height:number) {
+  const max = Math.max(...calls);
+  return calls.map((v,i)=>v ? "M"+x(i)+" "+start+"v"+(v / max * height).toFixed(2) : "").join("");
+}
+const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
+---
+<div role="tabpanel" id="demo-replay" aria-labelledby="tab-replay" hidden>
+  {day && <div class="replay" data-day={JSON.stringify(day)}>
+    <div class="demo-head">
+      <h3>Replay day <span data-ago="1">Yesterday</span></h3>
+      <div class="controls">
+        <button type="button" data-peak title="Jump to the minute with the biggest cost increase">
+          Peak spend <b>{frames[day.peak].label}</b>
+        </button>
+        <button type="button" data-toggle>Play day</button>
+      </div>
+    </div>
+    <div class="metrics">
+      <div>Active minute <b data-time>{frame.label}</b></div>
+      <div>Spend <b data-spend>{money(frame.spend)}</b></div>
+      <div>Calls <b data-calls>{count(frame.calls)}</b></div>
+      <div>Tokens <b data-tokens>{count(frame.tokens)}</b></div>
+      <div>Sessions <b data-sessions>{frame.sessions}</b></div>
+    </div>
+    <div class="plot">
+      <div class="key">
+        <span>Spend by project</span>
+        <span>Calls per minute</span>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 1000 189" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <clipPath id="replay-elapsed"><rect x="-5" width={x(initial)+10} height="190"/></clipPath>
+          </defs>
+          {[8,48,88,128].map(h=><path d={"M0 "+h+"H1000"} stroke="var(--line-2)"/>)}
+          {bands.map(p=><g fill={p.color}>
+            <path d={p.area} opacity=".25"/>
+            <path d={p.area} clip-path="url(#replay-elapsed)" opacity=".68"/>
+          </g>)}
+          <path d={ridge(frames.map(f => f.spend))} fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <g stroke="var(--green)" stroke-width="6">
+            <path d={bars(frames.map(f=>f.activity),136,48)} opacity=".4"/>
+            <path d={bars(frames.map(f=>f.activity),136,48)} clip-path="url(#replay-elapsed)"/>
+          </g>
+        </svg>
+        <div class="needle" style={{left:x(initial)/10+"%", "--y":y(frame.spend)/1.89+"%"}}></div>
+        <input type="range" min="0" max={last} step="1" value={initial} aria-label="Replay active minute" aria-valuetext={frame.label}/>
+      </div>
+      <div class="axis">{ticks.map(t=><span>{t}</span>)}</div>
+    </div>
+    <div class="projects">
+      <strong>Project activity</strong>
+      {bands.map(p=>(
+        <button type="button" data-minute={p.busiest} style={{"--tone":p.color}}
+          title={"Jump to the busiest minute for "+p.name+" at "+frames[p.busiest].label}>
+          <span>{p.name}</span>
+          <svg viewBox="0 0 1000 22" preserveAspectRatio="none" aria-hidden="true">
+            <g stroke="var(--tone)" stroke-width="7">
+              <path d={bars(p.calls,22,-21)} opacity=".4"/>
+              <path d={bars(p.calls,22,-21)} clip-path="url(#replay-elapsed)"/>
+            </g>
+            <path data-mark d={"M"+x(initial)+" 0V22"} stroke="var(--ink)" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <b>{money(p.spend[initial])}</b>
+        </button>
+      ))}
+    </div>
+  </div>}
+</div>
+
+<script>
+  const panel = document.querySelector<HTMLElement>("#demo-replay")!;
+  const replay = panel.querySelector<HTMLElement>("[data-day]");
+  if (replay) {
+    const day = JSON.parse(replay.dataset.day!);
+    const slider = replay.querySelector("input")!;
+    const toggle = replay.querySelector<HTMLButtonElement>("[data-toggle]")!;
+    const needle = replay.querySelector<HTMLElement>(".needle")!;
+    const projects = replay.querySelectorAll<HTMLButtonElement>("[data-minute]");
+    const last = Number(slider.max);
+    const initial = slider.valueAsNumber;
+    const total = day.frames[last].spend;
+    let timer = 0;
+    const price = (n:number) => "$"+n.toFixed(2);
+    function pause() {
+      window.clearInterval(timer);
+      timer = 0;
+      toggle.textContent = slider.valueAsNumber === last ? "Replay" : "Play day";
+    }
+    function seek(i:number, playing = false) {
+      const frame = day.frames[i];
+      slider.value = String(i);
+      slider.setAttribute("aria-valuetext", frame.label);
+      if (!playing || i === last) pause();
+      panel.querySelector("[data-time]")!.textContent = frame.label;
+      panel.querySelector("[data-spend]")!.textContent = price(frame.spend);
+      for (const metric of ["calls","tokens","sessions"]) {
+        panel.querySelector("[data-"+metric+"]")!.textContent = frame[metric].toLocaleString("en-US");
+      }
+      const x = 1000*i/last;
+      needle.style.left = x/10+"%";
+      needle.style.setProperty("--y", (128-120*frame.spend/total)/1.89+"%");
+      panel.querySelector("#replay-elapsed rect")!.setAttribute("width", String(x+10));
+      projects.forEach((button,j) => {
+        button.querySelector("b")!.textContent = price(day.projects[j].spend[i]);
+        button.querySelector("[data-mark]")!.setAttribute("d", "M"+x+" 0V22");
+      });
+    }
+    slider.addEventListener("input", () => seek(slider.valueAsNumber));
+    slider.addEventListener("pointerdown", pause);
+    projects.forEach(button => button.addEventListener("click", () => seek(Number(button.dataset.minute))));
+    replay.querySelector("[data-peak]")!.addEventListener("click", () => seek(day.peak));
+    toggle.addEventListener("click", () => {
+      if (timer) return pause();
+      if (slider.valueAsNumber === last) seek(0);
+      toggle.textContent = "Pause day";
+      timer = window.setInterval(() => seek(slider.valueAsNumber + 1, true), 240);
+    });
+    replay.closest(".desktop-demo")!.addEventListener("demo-reset", () => seek(initial));
+    new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) pause(); }).observe(panel);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  }
+</script>
+
+<style>
+  .controls,.metrics,.key,.axis {display:flex;align-items:center;gap:16px}
+  h3 span {font-size:13px;font-weight:450;color:var(--ink-dim);margin-left:8px;letter-spacing:0}
+  .controls button {font-size:13px;min-height:34px}
+  .controls b {font:500 13px var(--mono);color:var(--accent)}
+  [data-peak]:hover {text-decoration:underline}
+  [data-toggle] {min-width:96px;background:var(--accent);color:var(--bg);font-weight:600;border-radius:3px}
+  .metrics {justify-content:space-between;padding:18px var(--pad);font-size:13px;color:var(--ink-dim)}
+  .metrics b {display:block;font:550 clamp(18px,2.4cqw,28px) var(--mono);color:var(--ink);margin-top:3px;letter-spacing:-.04em}
+  .metrics [data-time] {color:var(--accent)}
+  .plot {padding-inline:var(--pad)}
+  .key,.axis {font-size:12px;color:var(--ink-dim)}
+  .key span:before {content:"";display:inline-block;width:10px;height:3px;background:var(--accent);margin-right:6px;vertical-align:middle}
+  .key span + span:before {background:var(--green)}
+  .chart {position:relative;height:clamp(116px,18cqw,196px);margin-block:6px}
+  .chart svg {display:block;height:100%;width:100%;overflow:visible}
+  .needle {position:absolute;top:0;bottom:0;border-left:1px solid var(--accent)}
+  .needle:before {content:"";position:absolute;top:var(--y);width:12px;height:12px;transform:translate(-55%,-50%);border-radius:50%;background:var(--accent);border:2px solid var(--bg);outline:4px solid color-mix(in srgb,var(--accent) 24%,transparent)}
+  input {position:absolute;inset:0;appearance:none;opacity:0;cursor:ew-resize;width:100%;height:100%;margin:0}
+  input::-webkit-slider-thumb {appearance:none;width:1px;height:100%}
+  input::-moz-range-thumb {width:1px;border:none}
+  .chart:has(input:focus-visible) {outline:2px solid var(--accent);outline-offset:5px}
+  .axis {justify-content:space-between;font:11px var(--mono)}
+  .projects {margin:16px var(--pad);padding-top:12px;border-top:1px solid var(--line)}
+  .projects strong {display:block;font-weight:580;font-size:14px;margin-bottom:6px}
+  .projects button {display:grid;width:100%;grid-template-columns: minmax(150px,20%) 1fr 65px;gap:12px;text-align:left;align-items:center;font-size:13px;padding-block:6px}
+  .projects button:hover {background:var(--panel)}
+  .projects svg {width:100%;height:20px;overflow:visible;background:color-mix(in srgb,var(--tone) 5%,transparent)}
+  .projects b {text-align:right;font:540 14px var(--mono);color:var(--tone)}
+  .projects span:before {content:"";display:inline-block;width:7px;height:7px;background:var(--tone);margin-right:8px}
+  @container(max-width:600px) {
+    .metrics {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px}
+    .metrics b {font-size:16px}
+    .projects button {grid-template-columns:125px 1fr 52px;font-size:12px;gap:8px}
+    .projects b {font-size:12px}
+    .axis,.key {font-size:11px;gap:8px}
+    .controls {justify-content:space-between;width:100%}
+  }
+  @container(max-width:380px) {
+    .metrics {grid-template-columns:1fr 1fr}
+    .axis span:nth-child(even) {display:none}
+    .key {flex-wrap:wrap}
+  }
+</style>

@@ -1,17 +1,19 @@
 ---
 import Logomark from "../Logomark.astro";
 import Overview from "./demo/Overview.astro";
+import Replay from "./demo/Replay.astro";
 import Flow from "./demo/Flow.astro";
 import History from "./demo/History.astro";
 import chapters from "../../../scripts/media/chapters.json";
 const icons = [
   "M2 12h5l3-9 4 18 3-9h5",
+  "M3 4v6h6M4 10a8.5 8.5 0 1 1 .5 6M12 7v5l3 2",
   "M3 5h3c6 0 6 14 12 14h3M3 19h3c6 0 6-14 12-14h3M3 12h18",
   "M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18",
   "M16 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0m-2 5 7 6",
   "M4 3h16v18H4zM8 8h8M8 12h8M8 16h4",
 ];
-const ids = ["overview","trace","matrix","search","detail"];
+const ids = ["overview","replay","trace","matrix","search","detail"];
 ---
 <section id="dashboard" aria-labelledby="desktop-title">
   <div class="wrap">
@@ -58,6 +60,7 @@ const ids = ["overview","trace","matrix","search","detail"];
         </div>
         <div class="views">
           <Overview />
+          <Replay />
           <Flow />
           <History />
         </div>
@@ -192,15 +195,14 @@ const ids = ["overview","trace","matrix","search","detail"];
   @media(max-width:920px){
     .workspace{display:block}
     .rail{border-right:0;border-bottom:1px solid var(--line);padding:0}
-    .tabs{display:flex;flex-wrap:wrap;padding:4px 8px}
+    .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 8px}
     .tabs button{width:auto;font-size:13px;padding:10px;border:0;border-bottom:2px solid transparent;gap:6px}
     .tabs [aria-selected=true]{border-bottom-color:var(--accent)}
     .hint{margin:0;padding:9px 18px 12px;line-height:1.45}
   }
   @media(max-width:485px){
-    .tabs{display:grid;grid-template-columns:repeat(6,1fr)}
-    .tabs button{grid-column:span 2;justify-content:center;white-space:nowrap}
-    .tabs button:nth-child(n+4){grid-column:span 3}
+    .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tabs button{justify-content:center;white-space:nowrap}
     .hint{font-size:12px}
   }
   @media(max-width:410px){.titlebar strong{font-size:0!important}.titlebar strong svg{width:17px}.switch button{font-size:12px!important}}

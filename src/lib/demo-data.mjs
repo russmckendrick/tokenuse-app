@@ -22,6 +22,43 @@ export const models = [
 ];
 const providers = ["anthropic", "openai", "openai", "google", "xai", "anthropic", "openai"];
 
+// Give the Overview fixture a minute-by-minute timeline. Split each row
+// into bursts without changing its calls, token count, session or cost.
+export function sampleReplay(data, day = null) {
+  const bucket = day ? data.buckets.indexOf(day) : amounts.indexOf(Math.max(...amounts));
+  const date = data.buckets[bucket];
+  const start = Date.parse(date + "T08:15:00Z") / 1000;
+  const rows = [];
+  let seed = 42;
+  function random() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
+  for (const row of data.rows) {
+    if (row.bucket !== bucket) continue;
+    let left = row.calls;
+    const offset = Math.floor(random() * 410);
+    let minute = offset;
+    while (left) {
+      const calls = Math.min(left, 1 + Math.floor(random() ** 2 * 8));
+      const last = start + minute * 60;
+      rows.push({
+        ...row, last, calls,
+        tokens: row.tokens * calls / row.calls,
+        spend: row.spend * calls / row.calls,
+      });
+      left -= calls;
+      minute += 1 + Math.floor(random() * 5);
+    }
+  }
+  const minutes = [...new Set(rows.map(row => row.last))].sort((a, b) => a - b);
+  for (const row of rows) row.bucket = minutes.indexOf(row.last);
+  return {
+    day: date, days: [...data.buckets].reverse(), minutes, rows,
+    prefix: data.prefix, decimals: data.decimals, entities: data.entities,
+  };
+}
+
 export function sampleFlow(tools) {
   const entities = [
     ...projects.map((label) => ({ label, kind: "project", id: label })),

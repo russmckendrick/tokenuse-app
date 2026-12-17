@@ -52,7 +52,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Guides",
     group: "Guides",
     order: 30,
-    description: "Pause the Overview landscape, replay a day or investigate a change in spend. Compare model scorecards with the cost of your calls.",
+    description: "Replay active minutes by project, find the busiest minute and see which sessions drove a spike. Compare model scorecards with the cost of your calls.",
   },
   development: {
     navLabel: "Overview",

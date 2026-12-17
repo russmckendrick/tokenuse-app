@@ -32,6 +32,9 @@
   --line-2: #36363e;
   --accent: #ff965f;
   --green: #72deb1;
+  --replay-purple: #9e9cff;
+  --replay-cyan: #68d4d2;
+  --replay-pink: #dc91ea;
   --mono: var(--font-mono);
   --page: min(87%, 1430px);
   --shadow-1: 0 1px 0 #ffffff07 inset;
@@ -53,6 +56,9 @@
   --line-2: #cbd3e5;
   --accent: #4745d9;
   --green: #00765c;
+  --replay-purple: #7950ce;
+  --replay-cyan: #006ca4;
+  --replay-pink: #ba2e93;
   --shadow-2: 0 12px 42px #1c38811a;
 }
 

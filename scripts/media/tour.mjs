@@ -9,6 +9,8 @@ export async function* tour(page, fps, { width, height }, stage, theme) {
   const search = page.getByRole("searchbox");
   const steps = [
     page.getByTitle("Bars", { exact: true }),
+    page.getByRole("button", { name: "Replay day", exact: true }),
+    page.locator("section.replay button.peak"),
     sidebar("Trace"),
     page.locator('.arm[title^="Codex"]'),
     sidebar("Matrix"),
@@ -37,7 +39,7 @@ export async function* tour(page, fps, { width, height }, stage, theme) {
     const endX = last ? x : (box.x + box.width / 2) * scale,
       endY = last ? y : (box.y + box.height / 2) * scale;
     const image = await page.screenshot({ animations: "disabled" });
-    const shot = { 1: "bars", 2: "trace", 4: "matrix", 7: "search", 9: "call" }[index];
+    const shot = { 1: "bars", 4: "trace", 6: "matrix", 9: "search", 11: "call" }[index];
     if (shot)
       await sharp(image)
         .webp({ quality: 94 })
@@ -70,6 +72,6 @@ export async function* tour(page, fps, { width, height }, stage, theme) {
       await search.fill("calendar");
       await search.press("Enter");
     }
-    if (index === 1) await page.locator(".focus").waitFor();
+    if (index === 3) await page.locator(".focus").waitFor();
   }
 }

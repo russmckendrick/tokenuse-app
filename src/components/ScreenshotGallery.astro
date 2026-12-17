@@ -3,9 +3,9 @@ interface Props { platform: "tui" | "desktop" }
 const { platform } = Astro.props;
 const desktop = platform === "desktop";
 const screens = desktop ? [
-  ["", "Overview", "The landscape shows seven days of estimated spend. Hover to pause the contours and inspect a peak."],
+  ["", "Overview", "Inspect a day while the contours keep moving. Use the wave button to pause motion."],
   ["-bars", "Bars", "Bars compare daily spend over the same period."],
-  ["-replay", "Replay day", "Step through the active minutes of a day and inspect sessions at peak spend."],
+  ["-replay", "Replay day", "See spend by project, jump to the busiest minute and open the sessions behind it."],
   ["-changes", "What changed?", "Compare projects with the previous period to explain a change in spending."],
   ["-simulator", "Model simulator", "Select a gauge to compare models by cost and score on one of seven benchmarks."],
   ["-analytics", "Analytics", "The timeline compares spend and calls for the selected period."],

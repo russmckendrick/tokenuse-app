@@ -1,5 +1,5 @@
 // Synthetic desktop fixtures. These are the only data sources in the recorder.
-import { calls, results, sampleFlow, sessionCosts } from "./demo-data.mjs";
+import { calls, results, sampleFlow, sampleReplay, sessionCosts } from "./demo-data.mjs";
 import copy from "./copy.json";
 import samples from "./samples.json";
 const tools = ["claude-code", "codex", "copilot", "gemini", "cursor"].map((value) => ({
@@ -76,7 +76,7 @@ export const api = {
   getFlow: async () => data,
   getAnalytics: async () => samples.analytics,
   getComparison: async (target) => target === null ? samples.changes : samples.simulation,
-  getDayReplay: async () => samples.replay,
+  getDayReplay: async (day) => sampleReplay(data, day),
   getCoach: async () => samples.coach,
   getProjectIndex: async () => samples.projects,
   getSessionIndex: async () => null,

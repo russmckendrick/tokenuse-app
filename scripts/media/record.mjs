@@ -11,6 +11,8 @@ import { existsSync } from "node:fs";
 import { posters } from "./posters.mjs";
 import { terminalScreens } from "./terminal.mjs";
 import { tour } from "./tour.mjs";
+import { sampleFlow, sampleReplay } from "../../src/lib/demo-data.mjs";
+import { tools } from "../../src/lib/demo.ts";
 
 const source = path.resolve(process.env.TOKENUSE_SOURCE_DIR ?? "../tokens");
 const desktop = path.join(source, "desktop");
@@ -166,7 +168,7 @@ async function record(stage, screens) {
         }
       }
       await page.locator(".sidebar").getByRole("button", { name: "Overview", exact: true }).click();
-      await openView("Replay day");
+      if (!await page.locator("section.replay").count()) await openView("Replay day");
       await page.locator("section.replay button.peak").click();
       await capture("replay", "section.replay .history");
     }
@@ -179,6 +181,7 @@ if (
   process.argv.includes("--if-missing") &&
   existsSync(ogImage) &&
   existsSync(".generated/scorecards.json") &&
+  existsSync(".generated/day-replay.json") &&
   [
     "landscape.webp",
     "landscape-light.webp",
@@ -222,6 +225,21 @@ try {
     }
     await mkdir(".generated", { recursive: true });
     await writeFile(".generated/scorecards.json", JSON.stringify({ prefix: simulation.prefix, data, profiles }));
+
+    // Reuse the tagged desktop's minute grouping, ranking and peak selection.
+    const { replayFrames } = await import(pathToFileURL(path.join(desktop, "src/lib/flowData.ts")));
+    const day = sampleReplay(sampleFlow(tools).data);
+    const { frames, projects, peak } = replayFrames(day.minutes, day.rows);
+    await writeFile(".generated/day-replay.json", JSON.stringify({
+      peak,
+      frames: frames.map(({ time, spend, activity, calls, tokens, sessions }) => ({
+        label: new Date(time * 1000).toISOString().slice(11, 16),
+        spend, activity, calls, tokens, sessions,
+      })),
+      projects: projects.map(({ id, calls, spend, busiest }) => ({
+        name: id === null ? "Other projects" : day.entities[id].label, calls, spend, busiest,
+      })),
+    }));
   }
   await record(stage, screens);
   for (const name of await readdir(stage)) {
