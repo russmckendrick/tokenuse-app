@@ -1,6 +1,8 @@
 <script>
  import {snapshot, session} from './sample';
  import samples from './samples.json';
+ import Settings from './views/ConfigView.svelte';
+ import QuickView from './TrayPopover.svelte';
  import Analytics from './routes/AnalyticsPage.svelte';
  import Coach from './routes/CoachPage.svelte';
  import Projects from './routes/ProjectsPage.svelte';
@@ -15,7 +17,7 @@
  import Flow from './routes/FlowPage.svelte';
  import Scrollback from './routes/ScrollbackPage.svelte';
  import Session from './views/SessionView.svelte';
- let page=$state('overview'),light=location.search === '?light';
+ let page=$state('overview'),light=location.search.startsWith('?light');
  document.documentElement.dataset.theme=light?'light':'dark';
  const copy=snapshot.copy;
  let route=$derived({page});
@@ -25,11 +27,14 @@
  const openSession=()=>page='session';
  const nav=(r)=>page=r.page;
 </script>
+{#if location.hash === '#quick'}
+  <QuickView/>
+{:else}
 <div class="app-shell">
   <Toolbar {copy} {title} {route} {light} collapsed={false} canBack={page!=='overview'} canForward={false}/>
   <Sidebar snapshot={sampleSnapshot} {route} collapsed={false} navigate={nav}/>
   <div class="content">
-    {#if !['scrollback','session','tools'].includes(page)}
+    {#if !['scrollback','session','tools','config'].includes(page)}
      <PageHeader {copy} overview={page==='overview'} routeKey={page} {snapshot} pendingPeriod={null}/>
     {/if}
     <main class="page-scroll" class:overview={page==='overview'} class:list-route={list}>
@@ -39,6 +44,8 @@
        <Overview {snapshot} {light} navigate={nav} {openSession}/>
       {:else if page==='matrix'||page==='trace'}
        <Flow {snapshot} matrix={page==='matrix'} navigate={nav} {openSession}/>
+      {:else if page==='config'}
+       <Settings snapshot={sampleSnapshot}/>
       {:else if page==='analytics'}
        <Analytics snapshot={sampleSnapshot} {openSession}/>
       {:else if page==='coach'}
@@ -62,3 +69,4 @@
   </div>
   <StatusBar {copy} source="sample" currency="USD" hints={copy.keymap.footers.desktop} sortLabel="Spend"/>
 </div>
+{/if}

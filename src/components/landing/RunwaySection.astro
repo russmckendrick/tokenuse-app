@@ -1,0 +1,128 @@
+---
+import { money } from "../../lib/demo";
+
+type Scenario = { change: number; end: number; daily: number; crossing: number };
+type Runway = { actual: number[]; target: number; allowance: number; length: number; scenarios: Scenario[][] };
+const files = import.meta.glob<Runway>("/.generated/runway.json", { eager: true, import: "default" });
+const data = Object.values(files)[0];
+// Keep the axes fixed across both lookback windows and every pace change.
+const max = data && Math.max(data.target, ...data.scenarios.flat().map(s => s.end)) * 1.08;
+const height = (amount: number) => 100 * amount / max;
+const today = data && 100 * (data.actual.length - 1) / data.length;
+const spent = data?.actual.at(-1)!;
+const choices = data?.scenarios.map(series => series.map(s => ({
+  change: (s.change > 0 ? "+" : "") + s.change + "%",
+  end: money(s.end), y: height(s.end), pace: money(s.daily),
+  verdict: s.crossing > 0
+    ? money(s.end - data.target) + " over target · Crosses on " + s.crossing + " Dec"
+    : money(data.target - s.end) + " under target",
+  over: s.crossing > 0,
+})));
+const first = choices?.[0][20];
+---
+{data && first && <section id="runway" aria-labelledby="runway-heading">
+  <div class="wrap">
+    <div class="copy">
+      <div class="kicker">Runway</div>
+      <h2 id="runway-heading">Will you stay under ${data.target}?</h2>
+      <p>By 17 December, this sample project has used {money(spent)} of its monthly target. That leaves {money(data.allowance)} a day. Try slowing down by 10% or switching to a longer average.</p>
+      <a href="/docs/guides/desktop-usage/#runway">Set your own target in the app →</a>
+    </div>
+    <div class="forecast" data-options={JSON.stringify(choices)} style={`--today:${today}%;--spent:${height(spent)}%;--goal:${height(data.target)}%;--end:${first.y}%`}>
+      <div class="summary">
+        <div aria-live="polite" aria-atomic="true">
+          <small>Projected spend · 31 Dec</small>
+          <strong>{first.end}</strong>
+          <span class="verdict" data-over={String(first.over)}>{first.verdict}</span>
+        </div>
+        <div class="period" role="group" aria-label="Average daily spend over">
+          <button type="button" aria-pressed="true">7 days</button>
+          <button type="button" aria-pressed="false">28 days</button>
+        </div>
+      </div>
+      <div class="plot" aria-hidden="true">
+        <div class="goal"><span>{money(data.target)} target</span></div>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="runway-glow" x1="0" y1="0" x2="0" y2="1">
+              <stop stop-color="var(--accent)" stop-opacity=".55"/>
+              <stop offset="1" stop-color="var(--replay-pink)" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          {Array.from({length: 21}, (_, i) =>
+            <polyline points={data.actual.map((v,d) => [100*d/data.length,100-height(v)*(1-i/21)].join(",")).join(" ")}
+              fill="none" stroke="var(--replay-purple)" stroke-width={i ? 1 : 2.5} opacity={1-i/22} vector-effect="non-scaling-stroke"/>
+          )}
+          <polygon points={`${today},${100-height(spent)} 100,${100-first.y} 100,100 ${today},100`} fill="url(#runway-glow)"/>
+          <line x1={today} y1={100-height(spent)} x2="100" y2={100-first.y}
+            stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <i class="now"></i><i class="end"></i>
+      </div>
+      <div class="dates"><span>1 Dec</span><span>17 Dec</span><span>31 Dec</span></div>
+      <label for="runway-pace">Change future pace <b>{first.change}</b><span>{first.pace} / day</span></label>
+      <input id="runway-pace" type="range" min="-100" max="100" step="5" value="0" aria-valuetext="0%"/>
+    </div>
+  </div>
+</section>}
+
+<script>
+  const plot = document.querySelector<HTMLElement>("#runway .forecast");
+  if (plot) {
+    const options: { change: string; end: string; y: number; verdict: string; pace: string; over: boolean }[][] = JSON.parse(plot.dataset.options!);
+    const buttons = plot.querySelectorAll("button");
+    const slider = plot.querySelector("input")!;
+    const verdict = plot.querySelector<HTMLElement>(".verdict")!;
+    const line = plot.querySelector("line")!;
+    const origin = line.getAttribute("x1") + "," + line.getAttribute("y1");
+    let period = 0;
+    const draw = () => {
+      const s = options[period][(slider.valueAsNumber + 100) / 5];
+      plot.querySelector("strong")!.textContent = s.end;
+      plot.querySelector("label b")!.textContent = s.change;
+      plot.querySelector("label span")!.textContent = s.pace + " / day";
+      verdict.textContent = s.verdict;
+      verdict.dataset.over = String(s.over);
+      slider.setAttribute("aria-valuetext", s.change);
+      plot.style.setProperty("--end", s.y + "%");
+      line.setAttribute("y2", String(100 - s.y));
+      plot.querySelector("polygon")!.setAttribute("points", origin + " 100," + (100-s.y) + " 100,100 " + line.getAttribute("x1") + ",100");
+    };
+    slider.addEventListener("input", draw);
+    buttons.forEach((button, i) => button.addEventListener("click", () => {
+      period = i;
+      buttons.forEach((b, index) => b.setAttribute("aria-pressed", String(index === i)));
+      draw();
+    }));
+  }
+</script>
+
+<style>
+  section { background:var(--bg-2); padding-block:clamp(54px,6vw,94px); }
+  .wrap { display:grid; grid-template-columns: .84fr 1.4fr; align-items:center; gap:7%; }
+  a { display:inline-block; margin-top:22px; color:var(--accent); font-size:15px; font-weight:550; }
+  a:hover { text-decoration:underline; }
+  .forecast { min-width:0; background:radial-gradient(ellipse at 55% 65%,color-mix(in srgb,var(--replay-purple) 12%,transparent),transparent 62%),var(--bg); padding:clamp(18px,2.6vw,40px); box-shadow:var(--shadow-2); }
+  .summary,.dates,label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; }
+  .summary { align-items:start; flex-wrap:wrap; }
+  small,.dates { color:var(--ink-dim); font:13px var(--mono); }
+  strong { display:block; font:600 clamp(32px,3vw,46px)/1.4 var(--mono); letter-spacing:-.06em; }
+  .verdict { color:var(--green); }
+  .verdict[data-over=true],b { color:var(--accent); }
+  .period { background:var(--bg-2); display:flex; padding:3px; gap:2px; }
+  button { padding:6px 12px; color:var(--ink-dim); }
+  button:hover { color:var(--ink); }
+  button[aria-pressed=true] { background:var(--panel-2); color:var(--accent); }
+  .plot { position:relative; height:clamp(170px,16vw,240px); margin-block:18px 8px; }
+  .goal { position:absolute; bottom:var(--goal); width:100%; border-bottom:1px dashed var(--muted); padding-bottom:5px; font:12px var(--mono); color:var(--ink-dim); }
+  svg { width:100%; height:100%; position:relative; }
+  i { position:absolute; translate:-50% 50%; width:11px; height:11px; border-radius:50%; background:currentColor; box-shadow:0 0 0 6px color-mix(in srgb,currentColor 16%,transparent),0 0 22px currentColor; }
+  .now { color:var(--replay-purple); bottom:var(--spent); left:var(--today); }
+  .end { color:var(--accent); left:100%; bottom:var(--end); }
+  .dates { position:relative; }
+  .dates span:nth-child(2) { position:absolute; left:var(--today); transform:translateX(-50%); }
+  label { margin:26px 0 8px; flex-wrap:wrap; }
+  label span { margin-left:auto; font:13px var(--mono); }
+  input { width:100%; accent-color:var(--accent); cursor:pointer; }
+  @media(max-width:940px) { .wrap { grid-template-columns:1fr; gap:26px; } }
+</style>

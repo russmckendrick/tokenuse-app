@@ -1,5 +1,39 @@
 // Shared deterministic fixtures for the HTML demo and desktop recorder.
 export const amounts = [17.41, 24.05, 9.52, 34.28, 19.12, 48.32, 22.44];
+// The last seven dates match Overview. The pace excludes the partial final day.
+const prior = [15, 17, 9, 22, 13, 21, 14, 8, 16, 24, 15, 20];
+const month = [14, 20, 8, 21, 18, 24, 10, 16, 23, 15, ...amounts];
+export const runway = {
+  today: "2026-12-17", daily: month, history: [...prior, ...month.slice(0, -1)],
+  prefix: "$", decimals: 2,
+};
+export const monthlyTarget = 650;
+// One synthetic 24-hour window for both Quick View captures. The hourly
+// chart, totals and per-tool rows all come from the same two series.
+export function quickSample(tools) {
+  const money = cents => "$" + (cents / 100).toFixed(2);
+  const sum = values => values.reduce((total, value) => total + value, 0);
+  const source = [
+    { calls: [3, 0, 0, 4, 8, 1, 0, 0, 3, 13, 21, 5, 10, 2, 6, 12, 5, 1, 8, 12, 7, 1, 4, 3], cents: 11, used: 73 },
+    { calls: [0, 0, 0, 2, 9, 3, 0, 2, 8, 5, 3, 2, 6, 9, 17, 12, 8, 1, 2, 5, 10, 7, 1, 4], cents: 6, used: 51 },
+  ];
+  const sections = source.map(({ calls, cents, used }, i) => ({
+    tool: tools[i].label, has_data: true, models: [],
+    limits: [{ scope: "Weekly", used, left: (100 - used) + "% left", reset: "in " + (i + 2) + "d" }],
+    usage: { calls: sum(calls), cost: money(sum(calls) * cents), buckets: calls },
+  }));
+  const hours = source[0].calls.map((_, h) => {
+    const cents = sum(source.map(row => row.calls[h] * row.cents));
+    return { label: String(h).padStart(2, "0") + ":00", calls: sum(source.map(row => row.calls[h])), cost: money(cents), cost_usd: cents / 100 };
+  });
+  const summary = {
+    cost: money(sum(source.map(row => sum(row.calls) * row.cents))),
+    calls: sum(hours.map(hour => hour.calls)), sessions: 6, input: "1.8M", output: "212K",
+    cache_hit: "94.7%", cached: "32.4M",
+  };
+  return { dashboard: { summary, activity_timeline: hours }, usage: { sections } };
+}
+
 export const sessionCosts = ["$7.07", "$3.46", "$1.87", "$0.42"];
 export const projects = [
   "northstar",

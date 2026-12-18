@@ -5,6 +5,8 @@ import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Hero from "../components/landing/Hero.astro";
 import TerminalPreview from "../components/landing/TerminalPreview.astro";
+import RunwaySection from "../components/landing/RunwaySection.astro";
+import QuickViewSection from "../components/landing/QuickViewSection.astro";
 import SimulatorSection from "../components/landing/SimulatorSection.astro";
 import DashboardSection from "../components/landing/DashboardSection.astro";
 import ToolsSection from "../components/landing/ToolsSection.astro";
@@ -55,7 +57,9 @@ const homeJsonLd = {
     <Hero releaseName={latestRelease?.name} latestVersion={latestVersion} releaseHref={latestReleaseHref} />
     <ToolsSection />
     <DashboardSection />
+    <RunwaySection />
     <SimulatorSection />
+    <QuickViewSection />
     <TerminalPreview />
     <InstallSection latestVersion={latestVersion} />
   </main>

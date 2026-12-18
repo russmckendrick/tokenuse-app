@@ -1,0 +1,78 @@
+---
+import Logomark from "../Logomark.astro";
+const views = [
+  ["quick", "Plan limits", "Quick View showing spend, calls, cache hits and time to each plan reset."],
+  ["quick-tools", "Tool activity", "Quick View comparing recent calls and spend by tool."],
+];
+---
+<section id="quick-view" aria-labelledby="quick-heading">
+  <div class="wrap">
+    <div class="copy">
+      <div class="kicker">Quick View</div>
+      <h2 id="quick-heading">How much did the last 24 hours cost?</h2>
+      <p>Left-click the menu-bar icon on Mac or the tray icon on Windows to check hourly spend and plan limits. Right-click for the menu. On Linux, choose Quick View from the tray menu.</p>
+      <div class="switch" role="group" aria-label="Preview Quick View with sample data">
+        {views.map(([, label], i) => <button type="button" aria-pressed={i === 0}>{label}</button>)}
+      </div>
+      <div class="next">
+        <a href="/docs/guides/desktop-usage/#parallel-sessions">Explore parallel sessions →</a>
+        <p>Pick a minute when several sessions made calls. Compare what each one cost, then open the session behind the spike.</p>
+      </div>
+      <div class="next">
+        <a href="/docs/guides/desktop-usage/#coach">Set up coaching alerts →</a>
+        <p>Coach checks the last three hours for patterns like repeated prompts. Turn on suggestions for new patterns, at most once an hour. Try a test alert in Settings → Preferences.</p>
+      </div>
+    </div>
+    <div class="preview">
+      <div class="icon"><Logomark size={18} color="var(--ink)" /></div>
+      {views.map(([key,,alt], i) => (
+        <div hidden={i !== 0} class="shot">
+          {["dark","light"].map(theme =>
+            <img class={theme} src={`/media/${theme}-${key}.webp`} alt={alt}
+              width="636" height="912" loading="lazy" decoding="async" />)}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+<script>
+  const root = document.querySelector<HTMLElement>("#quick-view")!;
+  const buttons = root.querySelectorAll("button");
+  const shots = root.querySelectorAll<HTMLElement>(".shot");
+  buttons.forEach((button, i) => button.addEventListener("click", () => {
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    shots.forEach((shot, j) => shot.hidden = j !== i);
+  }));
+</script>
+<style>
+  section { overflow:clip; padding-block:clamp(54px,6vw,92px); }
+  .wrap { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6%; }
+  .copy { max-width:580px; }
+  .switch { display:inline-flex; padding:4px; gap:4px; background:var(--bg-2); margin-top:22px; }
+  button { padding:8px 14px; color:var(--ink-dim); font-size:14px; }
+  button:hover { color:var(--ink); }
+  button[aria-pressed=true] { color:var(--accent); background:var(--panel-2); }
+  .next { margin-top:28px; }
+  a { color:var(--accent); font-weight:560; }
+  a:hover { text-decoration:underline; }
+  .copy .next p { margin-top:5px; font-size:16px; }
+  .preview { position:relative; isolation:isolate; width:min(100%,424px); margin:auto; }
+  .preview::before { content:""; position:absolute; inset:-6% -14%; z-index:-1; background:
+    radial-gradient(ellipse at 65% 45%,color-mix(in srgb,var(--replay-purple) 35%, transparent),transparent 65%),
+    radial-gradient(ellipse at 34% 58%,color-mix(in srgb,var(--accent) 28%, transparent),transparent 65%); }
+  .icon { width:42px; height:29px; display:grid; place-items:center; margin:0 auto 15px; background:var(--panel-2); border-radius:5px; }
+  .shot { box-shadow:0 16px 45px #0003; position:relative; }
+  .shot::before { content:""; position:absolute; bottom:100%; left:50%; transform:translateX(-50%); border:10px solid transparent; border-bottom-color:var(--bg-2); }
+  .light,:global([data-theme=light]) .dark { display:none; }
+  :global([data-theme=light]) .light { display:block; }
+  img { width:100%; height:auto; }
+  @media(max-width:870px) {
+    .wrap { grid-template-columns:minmax(0,1fr); gap:0; }
+    .copy { display:contents; }
+    .switch { justify-self:start; }
+    button { padding:8px 10px; }
+    .preview { margin-top:24px; }
+    .preview::before { inset:-4%; }
+    .next { order:1; }
+  }
+</style>

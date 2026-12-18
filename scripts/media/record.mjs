@@ -11,7 +11,7 @@ import { existsSync } from "node:fs";
 import { posters } from "./posters.mjs";
 import { terminalScreens } from "./terminal.mjs";
 import { tour } from "./tour.mjs";
-import { sampleFlow, sampleReplay } from "../../src/lib/demo-data.mjs";
+import { monthlyTarget, runway, sampleFlow, sampleReplay } from "../../src/lib/demo-data.mjs";
 import { tools } from "../../src/lib/demo.ts";
 
 const source = path.resolve(process.env.TOKENUSE_SOURCE_DIR ?? "../tokens");
@@ -67,6 +67,7 @@ async function prepare(stage) {
   const src = path.join(stage, "src");
   await cp(path.join(desktop, "src"), src, { recursive: true });
   await symlink(path.join(desktop, "node_modules"), path.join(stage, "node_modules"), "junction");
+  await copyFile(path.join(desktop, "tokenusebars.svg"), path.join(stage, "tokenusebars.svg"));
   await copyFile(path.join(desktop, "vite.config.ts"), path.join(stage, "vite.config.ts"));
   await copyFile(path.join(source, "src/copy/copy.json"), path.join(src, "copy.json"));
   await copyFile("scripts/media/App.svelte.template", path.join(src, "App.svelte"));
@@ -165,12 +166,34 @@ async function record(stage, screens) {
             control.dispatchEvent(new Event("input", { bubbles: true }));
           });
           await capture("simulator", ".quality .dot.selected");
+          await page.setViewportSize({ ...viewport, height: 882 });
+          await openView("Runway");
+          await page.locator('.planning input[type="number"]').fill(String(monthlyTarget));
+          await page.locator(".planning input").first().blur();
+          await capture("runway", ".scenario");
+          await openView("Parallel sessions");
+          await capture("parallel", ".picker");
+          await page.setViewportSize(viewport);
+        } else if (key === "coach") {
+          await page.getByRole("tab", { name: /Last 3 hours/ }).click();
+          await capture("recent", ".comparison .ridge");
         }
       }
       await page.locator(".sidebar").getByRole("button", { name: "Overview", exact: true }).click();
       if (!await page.locator("section.replay").count()) await openView("Replay day");
       await page.locator("section.replay button.peak").click();
       await capture("replay", "section.replay .history");
+      await page.locator(".sidebar").getByRole("button", { name: "Settings" }).click();
+      await openView("Preferences");
+      await capture("preferences", ".preferences .banner");
+
+      // Render the actual compact webview without a desktop window or native IPC.
+      await page.setViewportSize({ width: 424, height: 608 });
+      await page.goto(origin + "/index.html?" + theme + "&compact#quick");
+      await capture("quick", ".quick .details .limit");
+      await openView("Tool activity");
+      await capture("quick-tools", ".quick .details .tool");
+      await page.setViewportSize(viewport);
     }
   } finally {
     await browser.close();
@@ -180,6 +203,7 @@ async function record(stage, screens) {
 if (
   process.argv.includes("--if-missing") &&
   existsSync(ogImage) &&
+  existsSync(".generated/runway.json") &&
   existsSync(".generated/scorecards.json") &&
   existsSync(".generated/day-replay.json") &&
   JSON.parse(await readFile(".generated/day-replay.json", "utf8")).rows &&
@@ -194,6 +218,8 @@ if (
     "light-changes.webp",
     "dark-replay.webp",
     "light-tools.webp",
+    ...["dark", "light"].flatMap(theme =>
+      ["recent", "parallel", "runway", "preferences", "quick", "quick-tools"].map(view => theme + "-" + view + ".webp")),
   ].every((name) => existsSync(path.join(output, name)))
 )
   process.exit(0);
@@ -226,6 +252,18 @@ try {
     }
     await mkdir(".generated", { recursive: true });
     await writeFile(".generated/scorecards.json", JSON.stringify({ prefix: simulation.prefix, data, profiles }));
+
+    // Every slider position comes from the same forecast as the captured Runway view.
+    const { forecast } = await import(pathToFileURL(path.join(desktop, "src/lib/insights.ts")));
+    const scenarios = [7, 28].map(days => Array.from({ length: 41 }, (_, i) => {
+      const change = i * 5 - 100;
+      const { end, pace, crossing } = forecast(runway, days, 1 + change / 100, monthlyTarget);
+      return { change, end, daily: pace * (1 + change / 100), crossing };
+    }));
+    const { points, length, allowance } = forecast(runway, 7, 1, monthlyTarget);
+    await writeFile(".generated/runway.json", JSON.stringify({
+      scenarios, length, allowance, target: monthlyTarget, actual: points.slice(0, runway.daily.length + 1),
+    }));
 
     // Reuse the tagged desktop's minute grouping, ranking and peak selection.
     const { replayFrames } = await import(pathToFileURL(path.join(desktop, "src/lib/flowData.ts")));

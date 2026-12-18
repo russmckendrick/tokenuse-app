@@ -92,6 +92,8 @@ export const footerGroups: FooterGroup[] = [
     heading: "Product",
     items: [
       { label: "Dashboard",       href: "/#dashboard", icon: { paths: icons.grid } },
+      { label: "Runway", href: "/#runway", icon: { paths: icons.scale } },
+      { label: "Quick View", href: "/#quick-view", icon: { paths: icons.desktop } },
       { label: "Supported tools", href: "/#tools",     icon: { paths: icons.wrench } },
       { label: "Install",         href: "/#install",   icon: { paths: icons.download } },
       {

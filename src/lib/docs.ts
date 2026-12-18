@@ -52,7 +52,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Guides",
     group: "Guides",
     order: 30,
-    description: "Replay active minutes by project, find the busiest minute and see which sessions drove a spike. Compare model scorecards with the cost of your calls.",
+    description: "Forecast monthly spend, inspect parallel sessions and compare model costs. Set up coaching alerts and check the last 24 hours in Quick View.",
   },
   development: {
     navLabel: "Overview",
@@ -80,7 +80,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Development",
     group: "Development",
     order: 112,
-    description: "How the desktop Coach page grades practice: the 27-rule catalog, scoring, and the flow, pace, timeline, and output analyzers.",
+    description: "How Coach scores interactive sessions with 28 rules, compares three-hour windows and decides when to send an alert.",
   },
   "development/models": {
     navLabel: "Model registry",

@@ -1,5 +1,5 @@
 // Synthetic desktop fixtures. These are the only data sources in the recorder.
-import { calls, results, sampleFlow, sampleReplay, sessionCosts } from "./demo-data.mjs";
+import { quickSample, runway, calls, results, sampleFlow, sampleReplay, sessionCosts } from "./demo-data.mjs";
 import copy from "./copy.json";
 import samples from "./samples.json";
 const tools = ["claude-code", "codex", "copilot", "gemini", "cursor"].map((value) => ({
@@ -7,7 +7,20 @@ const tools = ["claude-code", "codex", "copilot", "gemini", "cursor"].map((value
   label: copy.tools[value.replace("-", "_")],
 }));
 const { data, sessions } = sampleFlow(tools);
+const rule = copy.coach.rules["runaway-agent-loops"];
 export const snapshot = {
+  desktop_settings: {
+    show_all_tools: false, coach_alerts: true, usage_alerts: true, plan_prices: [],
+    open_at_login: true, show_dock_or_taskbar_icon: false,
+    thresholds: copy.desktop.usage_thresholds.replace("{cost}", "1").replace("{tokens}", "100000")
+      .replace("{calls}", "25").replace("{minutes}", "30"),
+    coach_example: {
+      title: copy.desktop.test_title.replace("{title}", copy.desktop.alert_title),
+      body: rule.when_triggered.replace("{count}", "4").replace("{stat}", "56") + " " + rule.how_to_improve,
+    },
+  },
+  config_rows: [],
+  desktop_updates: { supported: false },
   source: "live",
   data_generation: 1,
   copy,
@@ -73,6 +86,11 @@ const search = {
 };
 
 export const api = {
+  getRunway: async () => runway,
+  traySnapshot: async () => ({
+    tools, copy, sample: true, currency: snapshot.currency,
+    ...quickSample(tools),
+  }),
   getFlow: async () => data,
   getAnalytics: async () => samples.analytics,
   getComparison: async (target) => target === null ? samples.changes : samples.simulation,

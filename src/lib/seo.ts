@@ -3,7 +3,7 @@ export const SITE_NAME = "Token Use";
 
 export const DEFAULT_TITLE = "Token Use - AI Token Usage & Cost Tracker for Coding Tools";
 export const DEFAULT_DESCRIPTION =
-  "Track local AI coding costs, replay a day and compare model benchmarks across Claude Code, Codex, Copilot, Antigravity, Grok Build and Muse Code.";
+  "Track AI coding costs locally, forecast monthly spend and replay sessions across Claude Code, Codex, Copilot, Antigravity, Grok Build and Muse Code.";
 export const DEFAULT_OG_IMAGE = "/media/tokenuse-og.jpg";
 export const DEFAULT_OG_IMAGE_ALT =
   "Token Use — Where do your tokens go? A glowing orange and purple graph shows a sample cost of $48.32.";

@@ -172,11 +172,16 @@ const dustVertex =
   uniform float density;
   varying vec4 tint;
   void main(){
-    float x=position.x, z=position.y, a=position.z*6.283185;
-    vec2 p=vec2(x+.002*sin(a+phase),heightAt(x,0.)-.34*z*z+.01+.008*cos(a+phase));
+    float x=position.x, a=position.z*6.283185;
+    // Complete one or two lifetimes per loop so exported videos wrap cleanly.
+    float age=fract(position.y+phase*(1.+step(.5,position.z))/6.283185);
+    float wave=phase*2.+a+x*14.;
+    float lift=age*(.6+.4*age)*(.17+.15*position.z);
+    vec2 p=vec2(x+.012*age*sin(wave),heightAt(x,0.)-.004-lift);
     gl_Position=vec4(2.*p.x-1.,1.-2.*p.y,.91,1.);
     gl_PointSize=max(1.,density*(2.+5.*position.z*position.z));
-    tint=vec4(tone(.55+.45*position.z),maskAt(p)*(.52+.38*sin(phase*2.+a))*(1.-.84*z));
+    float fade=smoothstep(0.,.09,age)*(1.-age);
+    tint=vec4(tone(.55+.45*position.z),maskAt(p)*(.72+.22*sin(wave*2.))*fade);
   }
 `;
 

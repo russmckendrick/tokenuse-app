@@ -3,13 +3,17 @@ interface Props { platform: "tui" | "desktop" }
 const { platform } = Astro.props;
 const desktop = platform === "desktop";
 const screens = desktop ? [
-  ["", "Overview", "Inspect a day while the contours keep moving. Use the wave button to pause motion."],
+  ["", "Overview", "Inspect a day while the contours keep moving. Use the wave button to pause chart motion across the app."],
   ["-bars", "Bars", "Bars compare daily spend over the same period."],
   ["-replay", "Replay day", "See spend by project, jump to the busiest minute and open the sessions behind it."],
   ["-changes", "What changed?", "Compare projects with the previous period to explain a change in spending."],
   ["-simulator", "Model simulator", "Select a gauge to compare models by cost and score on one of seven benchmarks."],
   ["-analytics", "Analytics", "The timeline compares spend and calls for the selected period."],
+  ["-runway", "Runway", "Compare the month-end forecast with a monthly target and try a different daily pace."],
+  ["-parallel", "Parallel sessions", "See which sessions made calls in the same minute and how much those calls cost."],
   ["-coach", "Coach", "See practice scores and the findings behind them."],
+  ["-recent", "Last 3 hours", "Compare interactive turns with the previous three hours and find the session behind a suggestion."],
+  ["-preferences", "Preferences", "Preview a coaching alert, send a test or choose which tools appear in the sidebar."],
   ["-projects", "Projects", "Compare the cost and tool mix of each project."],
   ["-models", "Models", "Compare models by spend, calls and cache hits."],
   ["-tools", "Tools", "Compare activity across tools over the rolling 24-hour window."],
