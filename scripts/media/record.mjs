@@ -19,6 +19,8 @@ const desktop = path.join(source, "desktop");
 const output = path.resolve("public/media");
 const fps = 24;
 const socialOnly = process.argv.includes("--social-only");
+const reportFiles = ["sample", "sample-redacted"].flatMap(stem =>
+  ["svg", "html", "pdf", "xlsx"].map(ext => stem + "." + ext));
 const ogImage = path.join(output, "tokenuse-og.jpg");
 
 // Pipe uncompressed frames without saving a multi-gigabyte intermediate.
@@ -70,6 +72,7 @@ async function prepare(stage) {
   await copyFile(path.join(desktop, "tokenusebars.svg"), path.join(stage, "tokenusebars.svg"));
   await copyFile(path.join(desktop, "vite.config.ts"), path.join(stage, "vite.config.ts"));
   await copyFile(path.join(source, "src/copy/copy.json"), path.join(src, "copy.json"));
+  await copyFile(path.join(stage, "terminal/reports/sample-redacted.svg"), path.join(src, "report.svg"));
   await copyFile("scripts/media/App.svelte.template", path.join(src, "App.svelte"));
   await copyFile(path.join(stage, "terminal/samples.json"), path.join(src, "samples.json"));
   await copyFile("src/lib/demo-data.mjs", path.join(src, "demo-data.mjs"));
@@ -187,6 +190,10 @@ async function record(stage, screens) {
       await openView("Preferences");
       await capture("preferences", ".preferences .banner");
 
+      await page.goto(origin + "/index.html?" + theme + "&export#report");
+      await page.locator(".report-modal .scene img").evaluate(img => img.decode());
+      await capture("report", ".report-modal .scene img");
+
       // Render the actual compact webview without a desktop window or native IPC.
       await page.setViewportSize({ width: 424, height: 608 });
       await page.goto(origin + "/index.html?" + theme + "&compact#quick");
@@ -213,6 +220,9 @@ if (
     "light.mp4",
     "dark.mp4",
     "tui-overview.webp",
+    ...reportFiles,
+    "dark-report.webp",
+    "light-report.webp",
     "dark-trace.webp",
     "dark-simulator.webp",
     "light-changes.webp",
@@ -288,6 +298,18 @@ try {
     }));
   }
   await record(stage, screens);
+  if (!socialOnly) {
+    const reports = path.join(stage, "terminal/reports");
+    for (const name of reportFiles) {
+      const file = path.join(reports, name);
+      if (/\.(svg|html)$/.test(name)) {
+        const text = await readFile(file, "utf8");
+        if (text.includes(stage) || text.includes("/Users/") || text.includes(process.env.HOME))
+          throw new Error("Unexpected local path in " + name);
+      }
+      await copyFile(file, path.join(output, name));
+    }
+  }
   for (const name of await readdir(stage)) {
     if (!/\.(mp4|webp|png)$/.test(name)) continue;
     const directory = /^landscape-.*\.mp4$/.test(name) ? ".generated" : output;

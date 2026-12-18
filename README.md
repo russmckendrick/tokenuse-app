@@ -26,6 +26,10 @@ Try [Runway](https://tokenuse.app/#runway) with the 7-day average. Moving the pa
 
 Switch between Plan limits and Tool activity in [Quick View](https://tokenuse.app/#quick-view). Both previews use the desktop webview at 424 × 608 with synthetic data. The desktop guide gallery also includes Runway, Parallel sessions, Last 3 hours and Preferences. The recorder requires a checkout with these desktop views and the Quick View component.
 
+Open [Sample reports](https://tokenuse.app/#reports). Toggle **Redact project names** with Space. The top projects should change from sample names to numbered labels without affecting totals. Inspect the SVG at full size, open the offline HTML and check that the PDF and Excel links use the same redaction setting. In Excel, look for the overview, native charts on Summary and filters on detail sheets.
+
+The isolated terminal renderer requires Token Use v1.5.0 or later for these exports. It checks for sample mode and passes the bundled week to the app’s report writer. Only the four named sample formats in both redaction states go into `public/media/`. The desktop guide captures the real export picker with the redacted SVG in both themes.
+
 Edit product guides and development pages in `$TOKENUSE_SOURCE_DIR/docs/`. Restart `pnpm run dev` after edits to sync the Markdown and rewrite relative links. The generated copy in `.generated/tokenuse-docs/` is replaced on every sync. Release pages use GitHub Releases and skip `docs/releases/`.
 
 ## Generate media and check the site

@@ -52,7 +52,7 @@ const DOC_META: Record<string, DocsPageOverride> = {
     eyebrow: "Guides",
     group: "Guides",
     order: 30,
-    description: "Forecast monthly spend, inspect parallel sessions and compare model costs. Set up coaching alerts and check the last 24 hours in Quick View.",
+    description: "Forecast monthly spend, inspect parallel sessions and compare model costs. Set up coaching alerts, open Quick View and preview redacted reports.",
   },
   development: {
     navLabel: "Overview",

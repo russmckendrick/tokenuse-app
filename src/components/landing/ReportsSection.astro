@@ -1,0 +1,71 @@
+---
+const samples = [
+  { stem: "sample", label: "Sample project names visible" },
+  { stem: "sample-redacted", label: "Project names replaced with numbers" },
+];
+---
+<section id="reports" aria-labelledby="reports-title">
+  <div class="wrap">
+    <div class="intro">
+      <div class="kicker">Export report</div>
+      <h2 id="reports-title">Share a week of work.</h2>
+      <p>Where did the money go? Read spend above the centre line and calls below it. Each has its own scale.</p>
+      <p>Try redaction on this sample. Watch the project names change while the totals stay the same.</p>
+      <label>
+        <input type="checkbox" role="switch" />
+        <span aria-hidden="true"></span>
+        Redact project names
+      </label>
+    </div>
+    {samples.map(({ stem, label }) => (
+      <figure class={stem}>
+        <a class="image" href={`/media/${stem}.svg`} target="_blank" rel="noopener">
+          <img src={`/media/${stem}.svg`} width="1600" height="900" loading="lazy"
+            alt={`Open the full-size seven-day sample summary. ${label}. Spend, calls, token mix and rankings.`}/>
+        </a>
+        <figcaption>
+          <span>{label}</span>
+          <a href={`/media/${stem}.html`} target="_blank" rel="noopener">Open HTML ↗</a>
+          <a href={`/media/${stem}.pdf`} download>PDF ↓</a>
+          <a href={`/media/${stem}.xlsx`} download>Excel ↓</a>
+        </figcaption>
+      </figure>
+    ))}
+    <div class="details">
+      <p>Press <kbd>e</kbd> in the app or run <code>tokenuse report</code>. Choose HTML or PDF for a presentation, SVG or PNG for a slide, and Excel, CSV or JSON for analysis.</p>
+      <a href="/docs/guides/desktop-usage/#export-a-report">Check what redaction covers →</a>
+    </div>
+  </div>
+</section>
+<style>
+  section { padding-block:clamp(52px,6vw,96px); background:var(--bg-2); }
+  .wrap { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.85fr); gap:24px 5%; }
+  .intro { align-self:end; }
+  .intro p + p { margin-top:14px; }
+  .details { align-self:start; }
+  .details p { font-size:15px; margin-bottom:12px; }
+  code,kbd { color:var(--ink); font: .92em var(--mono); }
+  label { display:inline-flex; align-items:center; gap:12px; margin-top:20px; position:relative; cursor:pointer; font-weight:550; }
+  input { position:absolute; opacity:0; width:100%; height:100%; cursor:pointer; }
+  label span { background:var(--line-2); padding:4px; width:42px; border-radius:20px; }
+  label span::after { display:block; content:""; width:16px; height:16px; border-radius:50%; background:var(--ink); }
+  input:focus-visible + span { outline:2px solid var(--accent); outline-offset:4px; }
+  input:checked + span { background:var(--accent); }
+  input:checked + span::after { transform:translateX(18px); background:var(--bg); }
+  figure { grid-area:1/2/3/3; align-self:center; margin:0; }
+  .sample-redacted, .wrap:has(input:checked) .sample { display:none; }
+  .wrap:has(input:checked) .sample-redacted { display:block; }
+  .image { display:block; position:relative; box-shadow:var(--shadow-2); cursor:zoom-in; }
+  img { width:100%; height:auto; }
+  figcaption { margin-top:18px; display:flex; align-items:baseline; flex-wrap:wrap; gap:10px 20px; font-size:14px; }
+  figcaption span { color:var(--ink-dim); margin-right:auto; }
+  a { color:var(--accent); font-weight:560; }
+  a:hover { text-decoration:underline; }
+  @media(max-width:1120px) {
+    figcaption span { width:100%; }
+  }
+  @media(max-width:890px) {
+    .wrap { grid-template-columns:minmax(0,1fr); }
+    figure { grid-area:auto; }
+  }
+</style>

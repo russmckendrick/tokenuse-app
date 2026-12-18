@@ -74,6 +74,7 @@ export async function renderHomeMarkdown(): Promise<string> {
     `- ${mdLink("Desktop demo", "/#dashboard")} - Replay a sample day and inspect individual calls.`,
     `- ${mdLink("Runway", "/#runway")} - Try a different daily pace against a monthly cost target.`,
     `- ${mdLink("Quick View", "/#quick-view")} - Compare plan limits and tool activity for the last 24 hours.`,
+    `- ${mdLink("Sample reports", "/#reports")} - Compare the same week with project names visible or masked. Open HTML, PDF, Excel or the full-size SVG.`,
     `- ${mdLink("Desktop guide", "/docs/guides/desktop-usage/")} - Find parallel sessions, enable coaching alerts and send a test notification.`,
     "",
     "## Primary Resources",

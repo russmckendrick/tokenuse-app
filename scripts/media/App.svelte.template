@@ -2,6 +2,7 @@
  import {snapshot, session} from './sample';
  import samples from './samples.json';
  import Settings from './views/ConfigView.svelte';
+ import ReportPicker from './components/ReportPicker.svelte';
  import QuickView from './TrayPopover.svelte';
  import Analytics from './routes/AnalyticsPage.svelte';
  import Coach from './routes/CoachPage.svelte';
@@ -67,6 +68,15 @@
      {/key}
     </main>
   </div>
+  {#if location.hash === '#report'}
+    <div class="scrim">
+      <section class="modal report-modal">
+        <div class="modal-head"><div class="modal-title">{copy.reports.export_title}</div></div>
+        <ReportPicker snapshot={sampleSnapshot} busy={false} period="week" project="" format="html" redacted={true}
+          projects={[{identity:null, label:copy.reports.all_projects}]}/>
+      </section>
+    </div>
+  {/if}
   <StatusBar {copy} source="sample" currency="USD" hints={copy.keymap.footers.desktop} sortLabel="Spend"/>
 </div>
 {/if}

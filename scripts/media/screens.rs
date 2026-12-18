@@ -17,9 +17,49 @@ fn rgb(color: Color, default: &str) -> String {
     }
 }
 
+// Use only the built-in dashboard. Never start the archive or read a session.
+fn sample_reports(app: &App) {
+    use tokenuse::{
+        app::{DataSource, ModelFilter, SortMode, Tool},
+        reports::{write_sample_batch_to_dir, ReportBatchRequest, ReportFormat, ReportScope},
+    };
+    assert!(matches!(app.source, DataSource::Sample));
+    let scope = ReportScope::AllProjects;
+    let period = Period::Week;
+    let dashboard = app.dashboard_for(
+        period,
+        Tool::All,
+        &scope.project_filter(),
+        &ModelFilter::All,
+        SortMode::Spend,
+    );
+    let root = std::path::Path::new("reports");
+    for redacted in [false, true] {
+        let request = ReportBatchRequest {
+            period,
+            scope: scope.clone(),
+            redacted,
+            formats: vec![
+                ReportFormat::Svg,
+                ReportFormat::Html,
+                ReportFormat::Pdf,
+                ReportFormat::Xlsx,
+            ],
+        };
+        let stem = if redacted { "sample-redacted" } else { "sample" };
+        let files = write_sample_batch_to_dir(root, &request, &dashboard, &app.currency(), "sample")
+            .expect("generate website sample reports");
+        for file in files {
+            let target = root.join(stem).with_extension(file.path.extension().unwrap());
+            std::fs::rename(file.path, target).unwrap();
+        }
+    }
+}
+
 fn main() {
     let mut app = App::default();
     app.paths = tokenuse::config::ConfigPaths::new("~/.config/tokenuse".into());
+    sample_reports(&app);
     let samples = serde_json::json!({
         "simulation": app.comparison(Some("claude-opus-5-5")),
         "changes": app.comparison(None),

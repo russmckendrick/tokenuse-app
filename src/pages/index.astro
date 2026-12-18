@@ -4,6 +4,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Hero from "../components/landing/Hero.astro";
+import ReportsSection from "../components/landing/ReportsSection.astro";
 import TerminalPreview from "../components/landing/TerminalPreview.astro";
 import RunwaySection from "../components/landing/RunwaySection.astro";
 import QuickViewSection from "../components/landing/QuickViewSection.astro";
@@ -60,6 +61,7 @@ const homeJsonLd = {
     <RunwaySection />
     <SimulatorSection />
     <QuickViewSection />
+    <ReportsSection />
     <TerminalPreview />
     <InstallSection latestVersion={latestVersion} />
   </main>

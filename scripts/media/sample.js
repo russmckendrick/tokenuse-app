@@ -1,5 +1,6 @@
 // Synthetic desktop fixtures. These are the only data sources in the recorder.
 import { quickSample, runway, calls, results, sampleFlow, sampleReplay, sessionCosts } from "./demo-data.mjs";
+import report from "./report.svg?raw";
 import copy from "./copy.json";
 import samples from "./samples.json";
 const tools = ["claude-code", "codex", "copilot", "gemini", "cursor"].map((value) => ({
@@ -9,6 +10,10 @@ const tools = ["claude-code", "codex", "copilot", "gemini", "cursor"].map((value
 const { data, sessions } = sampleFlow(tools);
 const rule = copy.coach.rules["runaway-agent-loops"];
 export const snapshot = {
+  report_dir: "~/Documents/Token Use",
+  report_formats: ["html", "pdf", "svg", "png", "json", "xlsx", "csv"].map(value => ({
+    value, label: copy.reports[value],
+  })),
   desktop_settings: {
     show_all_tools: false, coach_alerts: true, usage_alerts: true, plan_prices: [],
     open_at_login: true, show_dock_or_taskbar_icon: false,
@@ -86,6 +91,7 @@ const search = {
 };
 
 export const api = {
+  reportPreview: async () => report,
   getRunway: async () => runway,
   traySnapshot: async () => ({
     tools, copy, sample: true, currency: snapshot.currency,
