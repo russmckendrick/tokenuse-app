@@ -1,4 +1,5 @@
 import fallbackData from "../data/releases.fallback.json";
+import { renderReleaseBody } from "./release-markdown.mjs";
 
 export interface Release {
   tag: string;
@@ -28,99 +29,6 @@ function stripV(tag: string): string {
   return tag.replace(/^v/i, "");
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function renderInline(value: string): string {
-  const codeSpans: string[] = [];
-  let marked = value.replace(/`([^`]+)`/g, (_, code: string) => {
-    const index = codeSpans.push(`<code>${escapeHtml(code)}</code>`) - 1;
-    return `@@CODE${index}@@`;
-  });
-
-  marked = escapeHtml(marked)
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+|\/[^)]+|#[^)]+)\)/g, '<a href="$2">$1</a>');
-
-  return marked.replace(/@@CODE(\d+)@@/g, (_, index: string) => codeSpans[Number(index)] ?? "");
-}
-
-function renderBody(markdown: string): string {
-  const lines = markdown.split(/\r?\n/);
-  const html: string[] = [];
-  let inList = false;
-  let inCode = false;
-  let codeLines: string[] = [];
-
-  const closeList = () => {
-    if (inList) {
-      html.push("</ul>");
-      inList = false;
-    }
-  };
-
-  const closeCode = () => {
-    if (inCode) {
-      html.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
-      codeLines = [];
-      inCode = false;
-    }
-  };
-
-  for (const line of lines) {
-    if (line.startsWith("```")) {
-      if (inCode) {
-        closeCode();
-      } else {
-        closeList();
-        inCode = true;
-        codeLines = [];
-      }
-      continue;
-    }
-
-    if (inCode) {
-      codeLines.push(line);
-      continue;
-    }
-
-    if (!line.trim()) {
-      closeList();
-      continue;
-    }
-
-    const h3 = line.match(/^###\s+(.+)$/);
-    const h2 = line.match(/^##\s+(.+)$/);
-    const h1 = line.match(/^#\s+(.+)$/);
-    const li = line.match(/^-\s+(.+)$/);
-
-    if (h3 || h2 || h1) closeList();
-    if (h3) html.push(`<h3>${renderInline(h3[1])}</h3>`);
-    else if (h2) html.push(`<h2>${renderInline(h2[1])}</h2>`);
-    else if (h1) html.push(`<h1>${renderInline(h1[1])}</h1>`);
-    else if (li) {
-      if (!inList) {
-        html.push("<ul>");
-        inList = true;
-      }
-      html.push(`<li>${renderInline(li[1])}</li>`);
-    } else {
-      closeList();
-      html.push(`<p>${renderInline(line)}</p>`);
-    }
-  }
-
-  closeList();
-  closeCode();
-
-  return html.join("\n");
-}
-
 function normalise(raw: GitHubRelease): Release {
   const body = raw.body ?? "";
 
@@ -129,7 +37,7 @@ function normalise(raw: GitHubRelease): Release {
     version: stripV(raw.tag_name),
     name: raw.name?.trim() || raw.tag_name,
     bodyMarkdown: body,
-    bodyHtml: renderBody(body),
+    bodyHtml: renderReleaseBody(body),
     publishedAt: raw.published_at ?? "",
     url: raw.html_url,
     prerelease: raw.prerelease,
