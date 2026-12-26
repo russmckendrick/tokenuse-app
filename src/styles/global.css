@@ -407,6 +407,7 @@ button, summary { cursor: pointer; }
 .docs-content {
   min-width: 0;
   max-width: 880px;
+  overflow-wrap: break-word;
 }
 
 .docs-eyebrow {
