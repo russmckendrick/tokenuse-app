@@ -508,7 +508,8 @@ button, summary { cursor: pointer; }
 
 .docs-content table {
   display: block;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   overflow-x: auto;
   margin: 22px 0 32px;
   border: 1px solid var(--line-2);
