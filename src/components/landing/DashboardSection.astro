@@ -15,7 +15,8 @@ const icons = [
 ];
 const ids = ["overview","replay","trace","matrix","search","detail"];
 ---
-<section id="dashboard" aria-labelledby="desktop-title">
+<section class="scene" id="dashboard" aria-labelledby="desktop-title">
+  <div class="stage">
   <div class="wrap">
     <div class="intro">
       <div>
@@ -74,6 +75,7 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
       </a>
     </footer>
   </div>
+</div>
 </section>
 
 <script>
@@ -99,7 +101,7 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
       hints[i].inert=!selected;
       if (selected && focus) tab.focus({preventScroll:true});
     });
-    if (focus && demo.getBoundingClientRect().top < 65) demo.scrollIntoView({block:"start"});
+    if (focus && !document.documentElement.classList.contains("deck") && demo.getBoundingClientRect().top < 65) demo.scrollIntoView({block:"start"});
   }
   demo.addEventListener("click",e=>{
     const button=(e.target as Element).closest<HTMLElement>("[data-view]");
@@ -144,7 +146,7 @@ const ids = ["overview","replay","trace","matrix","search","detail"];
 </script>
 
 <style>
-  #dashboard { padding-block:clamp(55px,6.5vw,115px) }
+  .stage { background:var(--bg); padding-block:clamp(55px,6.5vw,115px) }
   .intro,footer,.titlebar,.titlebar strong,.reset,footer a,.tabs button {display:flex;align-items:center;gap:10px}
   .intro,footer {justify-content:space-between}
   .intro {align-items:end;margin-bottom:clamp(20px,2.4vw,38px)}

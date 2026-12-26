@@ -12,6 +12,9 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
     last = 0,
     frame = 0,
     step = 0;
+  // The full-page scenes sit in the viewport before they are revealed.
+  const scene = root.closest<HTMLElement>(".scene")!;
+  new MutationObserver(() => update()).observe(scene, { attributeFilter: ["data-live"] });
   const cursor = root.querySelector<HTMLElement>(".tour-pointer")!;
   const search = (text: string) =>
     root.dispatchEvent(new CustomEvent("demo-search", { detail: text }));
@@ -25,8 +28,10 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
           if (reduced.matches || root.clientWidth < 680) return;
           const box = target().getBoundingClientRect();
           const stage = root.getBoundingClientRect();
-          const x = box.left - stage.left + box.width * (box.width > 350 ? 0.35 : 0.5);
-          const y = box.top - stage.top + box.height * 0.5;
+          // Undo any scroll scaling still applied to the window.
+          const zoom = stage.width / root.offsetWidth;
+          const x = (box.left - stage.left + box.width * (box.width > 350 ? 0.35 : 0.5)) / zoom;
+          const y = (box.top - stage.top + box.height * 0.5) / zoom;
           cursor.style.transform = `translate(${x - 16}px,${y - 16}px)`;
           cursor.classList.add("aim");
         },
@@ -77,7 +82,7 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
   function update() {
     cancelAnimationFrame(frame);
     last = 0;
-    const playing = enabled && visible && !document.hidden;
+    const playing = enabled && visible && scene.dataset.live !== "false" && !document.hidden;
     root.dataset.playing = String(playing);
     label.textContent = enabled ? "Pause" : root.dataset.paused === "true" ? "Resume" : "Play demo";
     control.setAttribute(
@@ -139,7 +144,7 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
     if (location.hash !== "#replay-day") return;
     stop();
     show("replay");
-    root.scrollIntoView({ block: "start" });
+    (document.documentElement.classList.contains("deck") ? scene : root).scrollIntoView({ block: "start" });
   }
   window.addEventListener("hashchange", openReplay);
   openReplay();

@@ -33,7 +33,9 @@ function linux(asset: string) {
 }
 ---
 
-<section id="install" class="wrap">
+<section class="scene" id="install">
+  <div class="stage">
+  <canvas class="ambient" data-ambient="range" aria-hidden="true"></canvas><i class="beam" aria-hidden="true"></i><div class="wrap">
   <div>
     <div class="kicker">Install · {latestVersion}</div>
     <h2>Get Token Use</h2>
@@ -70,6 +72,7 @@ function linux(asset: string) {
       </div>
     ))}
   </fieldset>
+</div></div>
 </section>
 
 <script>
@@ -93,7 +96,8 @@ function linux(asset: string) {
 </script>
 
 <style>
-  section {
+  .stage { background: var(--bg); }
+  .wrap {
     display: grid;
     grid-template-columns: 2fr 3fr;
     gap: 8%;
@@ -135,7 +139,7 @@ function linux(asset: string) {
   }
   .commands p { color: var(--muted); font-size: 14px; }
   @media (max-width: 800px) {
-    section { grid-template-columns: 100%; gap: 36px; }
+    .wrap { grid-template-columns: 100%; gap: 36px; }
     label { font-size: 14px; padding-inline: 10px; }
   }
 </style>

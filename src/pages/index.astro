@@ -1,6 +1,9 @@
 ---
 export const prerender = true;
 import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/landing-stages.css";
+import "../styles/landing-motion.css";
+import "../styles/landing-deck.css";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Hero from "../components/landing/Hero.astro";
@@ -18,6 +21,16 @@ import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME, absoluteSiteUrl } from "
 const latestRelease = await getLatestRelease();
 const latestVersion = latestRelease?.tag ?? "latest release";
 const latestReleaseHref = latestRelease ? `/releases/${latestRelease.tag}/` : "/releases/";
+const scenes = [
+  ["top", "Start"],
+  ["dashboard", "Desktop app"],
+  ["runway", "Runway"],
+  ["simulator", "Model simulator"],
+  ["quick-view", "Quick View"],
+  ["reports", "Reports"],
+  ["terminal", "Terminal"],
+  ["install", "Install"],
+];
 const homeJsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -53,10 +66,24 @@ const homeJsonLd = {
   jsonLd={homeJsonLd}
   bodyClass="landing"
 >
+  <script is:inline>
+    // Decide before first paint, so the page never jumps into its scenes.
+    (() => {
+      const fits = matchMedia("(min-width: 941px) and (min-height: 640px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+      const able = CSS.supports("animation-timeline: view()") && CSS.supports("animation-range: entry");
+      const apply = () => {
+        document.documentElement.classList.toggle("deck", able && fits.matches);
+        dispatchEvent(new Event("deck-change"));
+      };
+      apply();
+      fits.addEventListener("change", apply);
+    })();
+  </script>
   <SiteNav />
   <main>
-    <Hero releaseName={latestRelease?.name} latestVersion={latestVersion} releaseHref={latestReleaseHref} />
-    <ToolsSection />
+    <Hero releaseName={latestRelease?.name} latestVersion={latestVersion} releaseHref={latestReleaseHref}>
+      <ToolsSection />
+    </Hero>
     <DashboardSection />
     <RunwaySection />
     <SimulatorSection />
@@ -65,5 +92,13 @@ const homeJsonLd = {
     <TerminalPreview />
     <InstallSection latestVersion={latestVersion} />
   </main>
+  <nav class="scene-nav" aria-label="On this page">
+    {scenes.map(([id, label]) => <a href={`#${id}`}><span>{label}</span></a>)}
+  </nav>
   <SiteFooter />
 </BaseLayout>
+
+<script>
+  import "../lib/scenes";
+  import "../lib/ambient";
+</script>

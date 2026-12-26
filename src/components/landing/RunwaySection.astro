@@ -19,8 +19,12 @@ const choices = data?.scenarios.map(series => series.map(s => ({
   over: s.crossing > 0,
 })));
 const first = choices?.[0][20];
+// The cents are dimmed, as in the app.
+const cents = (amount: string) => amount.replace(/(\.\d+)$/, "<em>$1</em>");
 ---
-{data && first && <section id="runway" aria-labelledby="runway-heading">
+{data && first && <section class="scene" id="runway" aria-labelledby="runway-heading">
+  <div class="stage">
+  <canvas class="ambient" data-ambient="runway" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="copy">
       <div class="kicker">Runway</div>
@@ -28,11 +32,11 @@ const first = choices?.[0][20];
       <p>By 17 December, this sample project has used {money(spent)} of its monthly target. That leaves {money(data.allowance)} a day. Try slowing down by 10% or switching to a longer average.</p>
       <a href="/docs/guides/desktop-usage/#runway">Set your own target in the app →</a>
     </div>
-    <div class="forecast" data-options={JSON.stringify(choices)} style={`--today:${today}%;--spent:${height(spent)}%;--goal:${height(data.target)}%;--end:${first.y}%`}>
+    <div class="forecast" data-options={JSON.stringify(choices)} data-levels={JSON.stringify(data.actual.map(v => height(v) / 100))} style={`--today:${today}%;--spent:${height(spent)}%;--goal:${height(data.target)}%;--end:${first.y}%`}>
       <div class="summary">
         <div aria-live="polite" aria-atomic="true">
           <small>Projected spend · 31 Dec</small>
-          <strong>{first.end}</strong>
+          <strong set:html={cents(first.end)}/>
           <span class="verdict" data-over={String(first.over)}>{first.verdict}</span>
         </div>
         <div class="period" role="group" aria-label="Average daily spend over">
@@ -64,6 +68,7 @@ const first = choices?.[0][20];
       <input id="runway-pace" type="range" min="-100" max="100" step="5" value="0" aria-valuetext="0%"/>
     </div>
   </div>
+</div>
 </section>}
 
 <script>
@@ -78,7 +83,7 @@ const first = choices?.[0][20];
     let period = 0;
     const draw = () => {
       const s = options[period][(slider.valueAsNumber + 100) / 5];
-      plot.querySelector("strong")!.textContent = s.end;
+      plot.querySelector("strong")!.innerHTML = s.end.replace(/(\.\d+)$/, "<em>$1</em>");
       plot.querySelector("label b")!.textContent = s.change;
       plot.querySelector("label span")!.textContent = s.pace + " / day";
       verdict.textContent = s.verdict;
@@ -98,7 +103,7 @@ const first = choices?.[0][20];
 </script>
 
 <style>
-  section { background:var(--bg-2); padding-block:clamp(54px,6vw,94px); }
+  .stage { background:var(--bg-2); padding-block:clamp(54px,6vw,94px); }
   .wrap { display:grid; grid-template-columns: .84fr 1.4fr; align-items:center; gap:7%; }
   a { display:inline-block; margin-top:22px; color:var(--accent); font-size:15px; font-weight:550; }
   a:hover { text-decoration:underline; }

@@ -37,10 +37,16 @@ const plots = sample && suites.map(([id, name, description]) => {
   const count = new Set(points.map(p => p.target)).size;
   return { id, name, description, choices, path, min, max, start, step, count, best, y, price, lo, hi };
 });
-const first = plots?.[0].best;
+// Open on the test whose match lights the most dials, then the one with most steps.
+const appeal = ({ best, choices }: NonNullable<typeof plots>[number]) =>
+  Object.values(sample.profiles[best.target]).filter(Boolean).length * 100 + choices.filter(p => p.frontier).length;
+const open = plots ? plots.reduce((best, plot, i) => appeal(plot) > appeal(plots[best]) ? i : best, 0) : 0;
+const first = plots?.[open].best;
 ---
 
-{plots && first && <section id="simulator" aria-labelledby="sim-title">
+{plots && first && <section class="scene" id="simulator" aria-labelledby="sim-title">
+  <div class="stage">
+  <canvas class="ambient" data-ambient="dial" aria-hidden="true"></canvas>
   <div class="wrap">
     <header>
       <div>
@@ -57,9 +63,9 @@ const first = plots?.[0].best;
       <div class="gauges" role="group" aria-label="Choose a benchmark">
         {plots.map(({id, name, count}, i) => {
           const reading = sample.profiles[first.target][id];
-          const score = i === 0 ? first.score : reading?.score;
+          const score = i === open ? first.score : reading?.score;
           return (
-            <button type="button" data-suite={id} aria-pressed={i === 0}>
+            <button type="button" data-suite={id} aria-pressed={i === open}>
               <span>{id === 'long_agentic' ? 'Long Agentic' : name}</span>
               <svg viewBox="0 0 112 88" fill="none" aria-hidden="true">
                 <path d="M22 80 A45 45 0 1 1 90 80" pathLength="100" stroke="var(--line-2)" stroke-width="6"/>
@@ -74,14 +80,15 @@ const first = plots?.[0].best;
         })}
       </div>
       {plots.map(({ id, name, description, choices, path, min, max, start, step, best, y, price, lo, hi }, i) => (
-        <div class="suite" data-suite={id} hidden={i !== 0}>
+        <div class="suite" data-suite={id} hidden={i !== open}>
           <div>
             <h3>{name}</h3>
             <div class="hint">{description}</div>
             <div class="plot" role="img" aria-label={name + ' scores by estimated cost. The stepped line shows the best score at each price.'}>
               {[max, (min+max)/2, min].map(n => <div class="tick" style={{ top: y(n)+'%' }}><span>{n.toFixed(1)}</span></div>)}
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <path d={path+' H100 V100 H0 Z'} class="area"/>
+                <defs><linearGradient id={"area-"+id} x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--green)" stop-opacity=".5"/><stop offset="1" stop-color="var(--green)" stop-opacity="0"/></linearGradient></defs>
+                <path d={path+' H100 V100 H0 Z'} fill={`url(#area-${id})`}/>
                 <path d={path+' H100'} fill="none" stroke="var(--green)" stroke-width="2" vector-effect="non-scaling-stroke"/>
               </svg>
               <div class="floor" style={{top: y(start)+'%'}}></div>
@@ -111,6 +118,7 @@ const first = plots?.[0].best;
     </div>
     <small>Sources include <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena</a>, <a href="https://livebench.ai/">LiveBench</a>, <a href="https://epoch.ai/benchmarks/mirrorcode">Epoch AI and METR</a>, <a href="https://www.tbench.ai/leaderboard/terminal-bench/2.0">Terminal-Bench</a>, <a href="https://aider.chat/docs/leaderboards/">Aider</a> and <a href="https://cognition.com/frontiercode">FrontierCode</a>.</small>
   </div>
+</div>
 </section>}
 
 <script>
@@ -168,7 +176,8 @@ const first = plots?.[0].best;
 </script>
 
 <style>
-  section { scroll-margin-top:70px; border-top:1px solid var(--line); padding-block:clamp(56px,7vw,104px); }
+  section { scroll-margin-top:70px; }
+  .stage { background:var(--bg); border-top:1px solid var(--line); padding-block:clamp(56px,7vw,104px); }
   header,.note,.bar { display:flex; justify-content:space-between; align-items:center; gap:5%; }
   header p { max-width:43%; }
   .lab { margin-block:20px 24px; background:var(--bg-2); border:1px solid var(--line-2); }
@@ -192,7 +201,6 @@ const first = plots?.[0].best;
   .axis,.pick div { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .plot { position:relative; margin:35px 12px 46px 50px; height:clamp(156px,14vw,218px); font:11px var(--mono); color:var(--ink-dim); }
   .plot svg { position:absolute; inset:0; width:100%; height:100%; }
-  .area { fill:color-mix(in srgb,var(--green) 9%,transparent); }
   .tick,.floor { position:absolute; width:100%; border-top:1px solid var(--line-2); }
   .tick span { position:absolute; right:calc(100% + 12px); transform:translateY(-50%); }
   .floor { border-top:1px dashed var(--accent); }

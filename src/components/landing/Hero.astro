@@ -13,7 +13,9 @@ const peaks = [
 const title = releaseName?.split(" - ").at(-1);
 ---
 
-<header id="top" class="hero">
+<header id="top" class="hero scene">
+  <div class="stage">
+  <div class="view">
   <div class="terrain" aria-hidden="true">
     <img width="1920" height="960" src="/media/landscape.webp" fetchpriority="high" alt="" />
     <img class="daylight" width="1920" height="960" src="/media/landscape-light.webp" alt="" />
@@ -58,6 +60,9 @@ const title = releaseName?.split(" - ").at(-1);
         </svg>
       </button>
     </div>
+  </div>
+  </div>
+  <slot />
   </div>
 </header>
 
@@ -168,7 +173,7 @@ const title = releaseName?.split(" - ").at(-1);
 </script>
 
 <style>
-  .hero {
+  .view {
     position: relative;
     isolation: isolate;
     overflow: clip;
@@ -319,17 +324,6 @@ const title = releaseName?.split(" - ").at(-1);
   .motion:hover, .hero-foot a:hover { color: var(--ink); border-color: var(--muted); }
   .playing .play, .motion:not(.playing) .pause { display: none; }
 
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .hero { view-timeline-name: --hero; }
-      .terrain {
-        animation: drift linear both;
-        animation-timeline: --hero;
-        animation-range: exit 0% exit 100%;
-      }
-      @keyframes drift { to { transform: translateY(28%); } }
-    }
-  }
   @media (min-width: 761px) and (max-width: 920px) {
     .peak[data-days="3"] > span { transform:translateX(-24%); }
     .peak:not([data-days="1"]) > span { font-size:10px; padding-inline:6px; }

@@ -194,6 +194,7 @@ const dustFragment = /* glsl */ `
 `;
 
 // The build renders the same scene at phase zero for the static fallback.
+/** @param {HTMLCanvasElement} canvas @param {number[] | null} week */
 export function createLandscape(canvas, week = null) {
   const defines = week ? { DEMO_WEEK: 1 } : {};
   const renderer = new WebGLRenderer({ canvas, powerPreference: "low-power", antialias: true });

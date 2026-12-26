@@ -4,7 +4,9 @@ const samples = [
   { stem: "sample-redacted", label: "Project names replaced with numbers" },
 ];
 ---
-<section id="reports" aria-labelledby="reports-title">
+<section class="scene" id="reports" aria-labelledby="reports-title">
+  <div class="stage">
+  <canvas class="ambient" data-ambient="pulse" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="intro">
       <div class="kicker">Export report</div>
@@ -36,9 +38,10 @@ const samples = [
       <a href="/docs/guides/desktop-usage/#export-a-report">Check what redaction covers →</a>
     </div>
   </div>
+</div>
 </section>
 <style>
-  section { padding-block:clamp(52px,6vw,96px); background:var(--bg-2); }
+  .stage { padding-block:clamp(52px,6vw,96px); background:var(--bg-2); }
   .wrap { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.85fr); gap:24px 5%; }
   .intro { align-self:end; }
   .intro p + p { margin-top:14px; }

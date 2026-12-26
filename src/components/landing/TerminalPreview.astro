@@ -2,7 +2,9 @@
 import ScreenshotGallery from "../ScreenshotGallery.astro";
 ---
 
-<section id="terminal" aria-labelledby="terminal-title">
+<section class="scene" id="terminal" aria-labelledby="terminal-title">
+  <div class="stage always-dark">
+  <canvas class="ambient" data-ambient="type" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="copy">
       <div class="kicker">Terminal UI</div>
@@ -17,10 +19,11 @@ import ScreenshotGallery from "../ScreenshotGallery.astro";
     </div>
     <ScreenshotGallery platform="tui" />
   </div>
+</div>
 </section>
 
 <style>
-  section {
+  .stage {
     background:var(--bg-2);
     border-block: 1px solid var(--line);
     padding-block:clamp(56px,7vw,104px);
