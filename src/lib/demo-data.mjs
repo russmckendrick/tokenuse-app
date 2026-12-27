@@ -8,6 +8,27 @@ export const runway = {
   prefix: "$", decimals: 2,
 };
 export const monthlyTarget = 650;
+
+// A fresh sample for each local date. Keep the shape of the recorded week
+// recognisable and yesterday the peak, even at the extremes of the variation.
+export function sampleMonth(today) {
+  const day = Number(today.slice(-2));
+  let seed = Math.floor(Date.parse(today) / 86400000) + 1;
+  function vary(value) {
+    seed = (seed * 48271) % 2147483647;
+    return Math.round(value * (88 + 24 * (seed / 2147483647))) / 100;
+  }
+  const values = [18, 12, ...prior, ...month].map(vary);
+  return {
+    today,
+    daily: values.slice(-day),
+    history: values.slice(-29, -1),
+    week: values.slice(-7),
+    prefix: "$",
+    decimals: 2,
+  };
+}
+
 // One synthetic 24-hour window for both Quick View captures. The hourly
 // chart, totals and per-tool rows all come from the same two series.
 export function quickSample(tools) {
@@ -93,25 +114,31 @@ export function sampleReplay(data, day = null) {
   };
 }
 
-export function sampleFlow(tools) {
+export function sampleFlow(tools, values = amounts, today = runway.today) {
   const entities = [
     ...projects.map((label) => ({ label, kind: "project", id: label })),
     ...tools.map((t) => ({ label: t.label, kind: "tool", id: t.value })),
     ...models.map((label, i) => ({ label, id: label, kind: "model", provider: providers[i] })),
   ];
-  const buckets = amounts.map((_, i) => "2026-12-" + (i + 11));
+  const buckets = values.map((_, i) =>
+    new Date(Date.parse(today) - (values.length - 1 - i) * 86400000).toISOString().slice(0, 10));
+  const dates = buckets.map(day => new Date(day).toLocaleDateString("en-US", {
+    month: "short", day: "numeric", timeZone: "UTC",
+  }));
   const rows = [],
     sessions = [];
   let seed = 81;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const [bucket, amount] of amounts.entries()) {
+  for (const [bucket, amount] of values.entries()) {
     const group = [];
+    // Replay keeps the recorder's minute-by-minute calls for yesterday.
+    const volume = bucket === values.length - 2 ? 1 : amount / amounts[bucket];
     for (let p = 0; p < projects.length; p++) {
       for (let k = 0; k < tools.length; k++) {
         if (p && random() > 0.64) continue;
         const id = tools[k].value + ":" + bucket + "-" + p;
         const weight = (random() ** 1.4 * (p === 0 ? 2 : 1)) / (p + 1) / (k + 1);
-        const calls = 1 + Math.floor(weight * 75);
+        const calls = 1 + Math.floor(weight * 75 * volume);
         const row = {
           bucket,
           session: id,
@@ -132,7 +159,7 @@ export function sampleFlow(tools) {
           key: id,
           project: projects[p],
           tool: tools[k].label,
-          date: "Dec " + (bucket + 11),
+          date: dates[bucket],
         });
       }
     }

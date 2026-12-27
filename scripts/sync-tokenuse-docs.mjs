@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { stripTypeScriptTypes } from "node:module";
 
 const rootDir = process.cwd();
 const sourceRepo = path.resolve(rootDir, process.env.TOKENUSE_SOURCE_DIR ?? "../tokens");
@@ -154,5 +155,10 @@ await fs.rm(outputDocs, { recursive: true, force: true });
 await fs.mkdir(outputDocs, { recursive: true });
 await copyDocs(sourceDocs, outputDocs);
 await writeSourceMetadata();
+
+// Make the same pure forecast helper available to Astro and the browser.
+// Its type-only import points into the app checkout, outside the Vite root.
+const insights = await fs.readFile(path.join(sourceRepo, "desktop/src/lib/insights.ts"), "utf8");
+await fs.writeFile(".generated/insights.mjs", stripTypeScriptTypes(insights));
 
 console.log(`[docs] synced ${sourceDocs} -> ${outputDocs} (excluded docs/releases/**)`);

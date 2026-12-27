@@ -19,7 +19,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:root, .desktop-demo[data-theme="dark"], .always-dark {
+:root, .desktop-demo[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0a0a0e;
   --bg-2: #101014;
@@ -153,7 +153,6 @@ button, summary { cursor: pointer; }
   font-weight: 570;
   letter-spacing: -.02em;
   border-radius: 6px;
-  transition: border-color .2s, background .2s;
 }
 
 .action:hover { border-color: #888892; background: var(--panel-2); }
@@ -170,7 +169,7 @@ button, summary { cursor: pointer; }
   .nav-menu { display: block; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
+  html:not(:has(> body.landing)) { scroll-behavior: smooth; }
 }
 
 .docs-content pre {
@@ -189,63 +188,55 @@ button, summary { cursor: pointer; }
 }
 
 .footer {
-  padding: 56px 0 32px;
-  border-top: 1px solid var(--line-2);
+  padding-block: clamp(36px, 4vw, 64px);
+  border-top: 1px solid var(--line);
   background: var(--bg-2);
+}
+
+.landing .wrap.split, .footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  column-gap: 8%;
 }
 
 .footer-inner {
   width: var(--page);
   margin: 0 auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
 }
 
-.footer-brand {
-  margin-bottom: 32px;
-}
-
+.footer-brand { width: fit-content; }
 .footer-cols {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  margin-bottom: 36px;
+  grid-area: 1 / 2 / 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
 }
 
 .footer-cols a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  display: block;
+  width: fit-content;
+  padding: 5px 0;
   color: var(--ink-dim);
   font-size: 14px;
 }
 
-.footer-cols a svg {
-  display: block;
-  flex: none;
-  color: var(--muted);
-  opacity: 0.8;
+.footer a:hover { color: var(--accent); }
+.footer-h { margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.footer-line { margin-top: 10px; color: var(--muted); font: 13px var(--mono); }
+
+@media (max-width: 800px) {
+  .landing .wrap.split { grid-template-columns: 100%; gap: 32px; }
+  .footer-inner { display: flex; column-gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .footer-line { margin-top: 0; }
+  .footer-cols { order: 1; width: 100%; margin-top: 30px; }
 }
 
-.footer-cols a:hover {
-  color: var(--ink);
-}
-
-.footer-h {
-  margin-bottom: 12px;
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.footer-line {
-  display: flex;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 12px;
+@media (max-width: 440px) {
+  .footer-cols { gap: 16px 10px; }
+  .footer-cols a, .footer-h { font-size: 13px; }
 }
 
 .docs-body {
@@ -854,18 +845,13 @@ button, summary { cursor: pointer; }
   .docs-card-grid-featured .docs-card-image {
     grid-column: auto;
   }
-
-  .footer-cols {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 @media (max-width: 760px) {
   .docs-shell { padding: 32px 20px 64px; }
   .docs-lede { font-size: 17px; }
   .docs-content h1 { font-size: 38px; }
-  .docs-card-grid, .footer-cols, .release-pager { grid-template-columns: 1fr; }
-  .footer-line { flex-direction: column; gap: 6px; }
+  .docs-card-grid, .release-pager { grid-template-columns: 1fr; }
 }
 
 
@@ -882,26 +868,23 @@ button, summary { cursor: pointer; }
   .js .docs-toggle[aria-expanded=false] ~ * { display:none; }
   .docs-content { max-width:none; }
 }
-.landing section:not(.tools) h2 {
-  font-size: clamp(34px, 4vw, 60px);
-  font-weight: 585;
-  line-height: 1.07;
-  letter-spacing: -.055em;
-  margin: 16px 0 22px;
+.landing {
+  --section-gap: clamp(50px, 6vw, 96px);
 }
 
-.kicker {
-  color: var(--accent);
-  text-transform: uppercase;
-  font: 500 12px var(--mono);
-  letter-spacing: .1em;
+.landing main > section:not(.tools) h2 {
+  font-size: clamp(30px, 3.2vw, 48px);
+  font-weight: 590;
+  line-height: 1.12;
+  letter-spacing: -.045em;
 }
 
-.landing section :where(p):not(:where(.desktop-demo *)) {
-  font-size: clamp(16px, 1.38vw, 20px);
-  line-height: 1.6;
+.landing :where(.wrap.split p, .examples p) {
   color: var(--ink-dim);
-  letter-spacing: -.016em;
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.65;
+  letter-spacing: -.012em;
+  text-wrap: pretty;
 }
 
 /* One pass of the desktop app's startup-bars animation. */

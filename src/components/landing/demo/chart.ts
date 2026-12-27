@@ -42,10 +42,12 @@ export function animateChart(demo: HTMLElement, panel: HTMLElement, chart: Eleme
       loading = false;
       return update();
     }
+    scene.setWeek(JSON.parse(canvas.dataset.week!));
     paint();
     if (demo.dataset.paused !== "true") frame = requestAnimationFrame(tick);
   }
   const observer = new MutationObserver(() => void update());
+  observer.observe(canvas, { attributeFilter: ["data-week"] });
   observer.observe(panel, { attributeFilter: ["inert"] });
   observer.observe(demo, { attributeFilter: ["data-theme", "data-paused"] });
   observer.observe(chart, { attributeFilter: ["class"] });

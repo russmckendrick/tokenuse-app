@@ -4,142 +4,59 @@ import { GITHUB_URL } from "../../config/nav";
 interface Props { latestVersion: string }
 const { latestVersion } = Astro.props;
 const platforms = [
-  {
-    id: "macos", label: "macOS", note: "The desktop app requires Apple Silicon.",
-    commands: [
-      { name: "Desktop", code: "brew install --cask russmckendrick/tap/tokenuse-desktop" },
-      { name: "Terminal", code: "brew install russmckendrick/tap/tokenuse" }
-    ],
-  },
-  {
-    id: "linux", label: "Linux", note: "The desktop app also comes as a .deb or .rpm. See the guide for ARM64 builds.",
-    commands: [
-      { name: "Desktop · AMD64", code: linux("tokenuse-desktop-linux-amd64.AppImage") },
-      { name: "Terminal · AMD64", code: linux("tokenuse-linux-amd64") + " &&\nsudo install -m 0755 tokenuse-linux-amd64 /usr/local/bin/tokenuse" }
-    ],
-  },
-  {
-    id: "windows", label: "Windows", note: "Use PowerShell. Compare the terminal download’s SHA256 hash with the one on GitHub before running it.",
-    commands: [
-      { name: "Desktop", code: "winget install --id RussMckendrick.TokenUse -e" },
-      { name: "Terminal · AMD64", code: `Invoke-WebRequest -Uri "${GITHUB_URL}/releases/latest/download/tokenuse-windows-amd64.exe" -OutFile "tokenuse.exe"\nGet-FileHash .\\tokenuse.exe -Algorithm SHA256` }
-    ],
-  }
+  ["macOS", "Apple Silicon", "DMG", "macos-arm64.dmg", "darwin-arm64"],
+  ["Windows", "x64", "Installer", "windows-amd64-setup.exe", "windows-amd64.exe"],
+  ["Linux", "x64", "AppImage", "linux-amd64.AppImage", "linux-amd64"],
 ];
-
-function linux(asset: string) {
-  const url = `${GITHUB_URL}/releases/latest/download/${asset}`;
-  return `curl -fLO ${url} &&\ncurl -fLO ${url}.sha256 &&\nsha256sum -c ${asset}.sha256 &&\nchmod +x ${asset}`;
-}
+const latest = GITHUB_URL + "/releases/latest";
 ---
 
-<section class="scene" id="install">
-  <div class="stage">
-  <canvas class="ambient" data-ambient="range" aria-hidden="true"></canvas><i class="beam" aria-hidden="true"></i><div class="wrap">
+<section id="install" class="wrap split">
   <div>
-    <div class="kicker">Install · {latestVersion}</div>
-    <h2>Get Token Use</h2>
-    <p>Choose the desktop app, the terminal UI or both. They share one local archive, so update them together.</p>
+    <h2>Install Token Use</h2>
+    <p>Free and open source. Both apps read the same local history. If you use both, keep them on the same version.</p>
     <div class="links">
       <a href="/docs/guides/installation/">Installation guide →</a>
-      <a href={GITHUB_URL + "/releases/latest"}>Downloads and checksums ↗</a>
+      <a href={latest}>All builds and checksums · {latestVersion} ↗</a>
     </div>
   </div>
-  <fieldset>
-    <legend class="sr-only">Choose an operating system</legend>
-    {platforms.map(({ id, label }, i) => (
-      <label>
-        <input type="radio" name="os" value={id} checked={i === 0} class="sr-only" />
-        {label}
-      </label>
-    ))}
-    {platforms.map(({ id, label, commands, note }) => (
-      <div class="commands" data-os={id}>
-        {commands.map(({ name, code }) => (
-          <div class="command">
-            <div>{name}
-              <button type="button" aria-label={`Copy ${label} ${name} commands`} hidden>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                  <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>
-                </svg>
-                <span aria-live="polite">Copy</span>
-              </button>
-            </div>
-            <pre><code>{code}</code></pre>
-          </div>
+  <div class="downloads">
+    <table aria-label="Download Token Use">
+      <thead>
+        <tr><th>Platform</th><th>Desktop app</th><th>Terminal</th></tr>
+      </thead>
+      <tbody>
+        {platforms.map(([os, arch, format, desktop, terminal]) => (
+          <tr>
+            <th scope="row">{os} <small>{arch}</small></th>
+            <td><a href={latest + "/download/tokenuse-desktop-" + desktop} aria-label={`Download desktop ${format} for ${os} ${arch}`}>{format} ↓</a></td>
+            <td><a href={latest + "/download/tokenuse-" + terminal} aria-label={`Download terminal for ${os} ${arch}`}>Binary ↓</a></td>
+          </tr>
         ))}
-        <p>{note}</p>
-      </div>
-    ))}
-  </fieldset>
-</div></div>
+      </tbody>
+    </table>
+    <p>See the <a href="/docs/guides/installation/">guide</a> for Homebrew, WinGet, other architectures and checksum verification.</p>
+  </div>
 </section>
 
-<script>
-  if (navigator.clipboard) {
-    document.querySelectorAll<HTMLButtonElement>(".command button").forEach((button) => {
-      button.hidden = false;
-      const status = button.querySelector("span")!;
-      const code = button.closest(".command")!.querySelector("code")!;
-      button.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(code.textContent ?? "");
-          status.textContent = "Copied";
-        } catch {
-          status.textContent = "Select to copy";
-          window.getSelection()?.selectAllChildren(code);
-        }
-        setTimeout(() => { status.textContent = "Copy"; }, 2000);
-      });
-    });
-  }
-</script>
-
 <style>
-  .stage { background: var(--bg); }
-  .wrap {
-    display: grid;
-    grid-template-columns: 2fr 3fr;
-    gap: 8%;
-    padding-block: clamp(68px, 9vw, 150px);
-  }
-  .links { display: grid; gap: 12px; margin-top: 24px; }
-  a { font-weight: 520; color: var(--accent); font-size: 15px; width: fit-content; }
-  a:hover { text-decoration: underline; }
-  fieldset { min-width: 0; }
-  label {
-    display: inline-block;
-    cursor: pointer;
-    padding: 8px 14px 14px;
-    color: var(--muted);
-    border-bottom: 2px solid transparent;
-    font-size: 15px;
-    font-weight: 550;
-  }
-  label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  label:has(:checked) { border-color: var(--accent); color: var(--ink); }
-  .commands { border-top: 1px solid var(--line); display: none; }
-  fieldset:has([value="macos"]:checked) [data-os="macos"],
-  fieldset:has([value="linux"]:checked) [data-os="linux"],
-  fieldset:has([value="windows"]:checked) [data-os="windows"] { display: block; }
-  .command { margin-block: 20px; }
-  .command div, button:not([hidden]) { display: flex; align-items: center; gap: 7px; }
-  .command div { justify-content: space-between; font-weight: 520; font-size: 14px; }
-  button { color: var(--ink-dim); font-size: 13px; padding: 6px; }
-  button:hover { color: var(--accent); }
-  pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    padding: 16px;
-    background: var(--panel);
-    color: color-mix(in srgb, var(--ink) 45%, var(--accent));
-    font: 13px/1.8 var(--mono);
-    border: 1px solid var(--line);
-    margin-top: 6px;
-  }
-  .commands p { color: var(--muted); font-size: 14px; }
-  @media (max-width: 800px) {
-    .wrap { grid-template-columns: 100%; gap: 36px; }
-    label { font-size: 14px; padding-inline: 10px; }
+  section { padding-block:var(--section-gap); }
+  h2 { margin-bottom:18px; }
+  .links { display:grid; gap:12px; margin-top:24px; }
+  a { font-weight:540; color:var(--accent); font-size:15px; width:fit-content; }
+  a:hover { text-decoration:underline; }
+  table { width:100%; text-align:left; }
+  th { font-weight:560; }
+  thead th { padding-bottom:12px; font-size:14px; color:var(--ink-dim); }
+  tr { border-bottom:1px solid var(--line); }
+  td a { display:inline-block; padding-block:18px; }
+  small { font-weight:400; color:var(--muted); margin-left:6px; }
+  .downloads p { margin-top:18px; color:var(--muted); font-size:14px; }
+  .downloads p a { font-size:inherit; }
+  @media(max-width:620px) {
+    small { display:block; margin:0; font-size:12px; }
+    table, a { font-size:14px; }
+    thead th { font-size:13px; }
+    td a { padding-block:22px; }
   }
 </style>

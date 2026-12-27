@@ -1,6 +1,7 @@
 ---
 import ToolMark from "../ToolMark.astro";
-import { money, count, tools } from "../../../lib/demo";
+import { currentSample } from "../../../lib/daily-sample";
+import { money as formatMoney, count, tools } from "../../../lib/demo";
 
 type Frame = { end:number; label: string; spend: number; activity: number; calls: number; tokens: number; sessions: number };
 type Project = { name: string; calls: number[]; spend: number[]; busiest: number };
@@ -11,6 +12,8 @@ const files = import.meta.glob<Day>("/.generated/day-replay.json", { eager: true
 const day = Object.values(files)[0];
 const frames = day?.frames ?? [];
 const last = frames.length - 1;
+const scale = day ? currentSample.month.week[5] / frames[last].spend : 1;
+const money = (value: number) => formatMoney(value * scale);
 const initial = Math.floor(last * 0.32);
 const frame = frames[initial];
 const x = (i:number) => +(i / last * 1000).toFixed(2);
@@ -157,7 +160,7 @@ const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
         {day.rows.slice().reverse().map(row=>(
           <div class="columns" data-bucket={row.bucket} hidden={row.bucket>initial} style={{"--tone":colors[row.lane],"--minute-share":100*row.spend/maxCost+"%"}}>
             <span>{frames[row.bucket].label}</span><span>{row.project}</span><span><svg aria-hidden="true"><use href={"#replay-icon-"+icons.get(row.tool)}/></svg>{row.tool}</span>
-            <span>{row.model}</span><span>{row.calls}</span><span>{count(row.tokens)}</span><span>{money(row.spend)}</span>
+            <span>{row.model}</span><span>{row.calls}</span><span>{count(row.tokens)}</span><span data-cost={row.spend}>{money(row.spend)}</span>
           </div>
         ))}
       </div>
@@ -166,6 +169,7 @@ const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
 </div>
 
 <script>
+  import { onSampleDay } from "../../../lib/daily-sample";
   const panel = document.querySelector<HTMLElement>("#demo-replay")!;
   const replay = panel.querySelector<HTMLElement>("[data-day]");
   if (replay) {
@@ -185,7 +189,9 @@ const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
     const last = Number(slider.max);
     const initial = slider.valueAsNumber;
     const totals = day.frames[last];
-    const price = (n:number) => "$"+n.toFixed(2);
+    // Every cost scales together, so the recorded timing, shares and paths stay valid.
+    let scale = 1;
+    const price = (n:number) => "$"+(n * scale).toFixed(2);
     let timer = 0;
     let previous = initial;
 
@@ -291,7 +297,19 @@ const ticks = Array.from({length:5},(_,i)=>frames[Math.round(last*i/4)]?.label);
     new MutationObserver(() => { if (panel.inert) pause(); }).observe(panel,{attributeFilter:["inert"]});
     new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) pause(); }).observe(panel);
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-    seek(initial);
+    onSampleDay(({month}) => {
+      scale = month.week[5] / totals.spend;
+      const peak = day.frames[day.peak];
+      const [full, half] = replay.querySelectorAll(".scale");
+      full.textContent = price(totals.spend);
+      half.textContent = price(totals.spend / 2);
+      replay.querySelector("[data-peak] b")!.textContent =
+        peak.label + " · " + price(peak.spend - day.frames[day.peak - 1].spend);
+      for (const cell of history.querySelectorAll<HTMLElement>("[data-cost]")) {
+        cell.textContent = price(Number(cell.dataset.cost));
+      }
+      seek(slider.valueAsNumber, !!timer);
+    });
   }
 </script>
 

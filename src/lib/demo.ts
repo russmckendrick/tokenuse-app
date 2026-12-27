@@ -16,51 +16,51 @@ export const tools = [
   { value: "cursor", label: "Grok Build", icon: "grok" },
 ] as const;
 
-const {
-  data: { rows },
-} = sampleFlow(tools);
 export const money = (value: number) => "$" + value.toFixed(2);
-export const total = amounts.reduce((a, b) => a + b, 0);
 export const count = (n: number) => n.toLocaleString("en-US");
 
-function summarize(group: typeof rows) {
-  const daily = amounts.map(() => 0);
-  let spend = 0,
-    tokens = 0,
-    calls = 0;
-  for (const row of group) {
-    daily[row.bucket] += row.spend;
-    spend += row.spend;
-    tokens += row.tokens;
-    calls += row.calls;
+export function summarizeWeek(values = amounts, today?: string) {
+  const { data: { rows } } = sampleFlow(tools, values, today);
+  function summarize(group: typeof rows) {
+    const daily = values.map(() => 0);
+    let spend = 0,
+      tokens = 0,
+      calls = 0;
+    for (const row of group) {
+      daily[row.bucket] += row.spend;
+      spend += row.spend;
+      tokens += row.tokens;
+      calls += row.calls;
+    }
+    return { daily, spend, calls, tokens };
   }
-  return { daily, spend, calls, tokens };
-}
 
-export const week = summarize(rows);
-export const days = amounts.map((_, i) => summarize(rows.filter((r) => r.bucket === i)));
-export const breakdown = projects
-  .map((name, i) => {
-    const subset = rows.filter((r) => r.ids[0] === i);
-    return {
-      name,
-      ...summarize(subset),
-      byTool: tools.map((tool, j) => {
-        const cells = subset.filter((r) => r.ids[1] === projects.length + j);
-        return {
-          name: tool.label,
-          ...summarize(cells),
-          models: models
-            .map((model, k) => ({
-              name: model,
-              ...summarize(cells.filter((r) => r.ids[2] === projects.length + tools.length + k)),
-            }))
-            .filter((m) => m.spend > 0),
-        };
-      }),
-    };
-  })
-  .sort((a, b) => b.spend - a.spend);
+  const week = summarize(rows);
+  const days = values.map((_, i) => summarize(rows.filter((r) => r.bucket === i)));
+  const breakdown = projects
+    .map((name, i) => {
+      const subset = rows.filter((r) => r.ids[0] === i);
+      return {
+        name,
+        ...summarize(subset),
+        byTool: tools.map((tool, j) => {
+          const cells = subset.filter((r) => r.ids[1] === projects.length + j);
+          return {
+            name: tool.label,
+            ...summarize(cells),
+            models: models
+              .map((model, k) => ({
+                name: model,
+                ...summarize(cells.filter((r) => r.ids[2] === projects.length + tools.length + k)),
+              }))
+              .filter((m) => m.spend > 0),
+          };
+        }),
+      };
+    })
+    .sort((a, b) => b.spend - a.spend);
+  return { week, days, breakdown, total: week.spend };
+}
 
 export const conversations = results.map(([project, tool, prompt, reply], i) => {
   const t = tools.find((t) => t.value === tool)!;

@@ -1,81 +1,44 @@
 ---
+import DesktopExample from "./DesktopExample.astro";
 import Logomark from "../Logomark.astro";
-const views = [
-  ["quick", "Plan limits", "Quick View showing spend, calls, cache hits and time to each plan reset."],
-  ["quick-tools", "Tool activity", "Quick View comparing recent calls and spend by tool."],
-];
 ---
-<section class="scene" id="quick-view" aria-labelledby="quick-heading">
-  <div class="stage">
-  <canvas class="ambient" data-ambient="rings" aria-hidden="true"></canvas>
-  <div class="wrap">
-    <div class="copy">
-      <div class="kicker">Quick View</div>
-      <h2 id="quick-heading">How much did the last 24 hours cost?</h2>
-      <p>Left-click the menu-bar icon on Mac or the tray icon on Windows to check hourly spend and plan limits. Right-click for the menu. On Linux, choose Quick View from the tray menu.</p>
-      <div class="switch" role="group" aria-label="Preview Quick View with sample data">
-        {views.map(([, label], i) => <button type="button" aria-pressed={i === 0}>{label}</button>)}
-      </div>
-      <div class="next">
-        <a href="/docs/guides/desktop-usage/#parallel-sessions">Explore parallel sessions →</a>
-        <p>Pick a minute when several sessions made calls. Compare what each one cost, then open the session behind the spike.</p>
-      </div>
-      <div class="next">
-        <a href="/docs/guides/desktop-usage/#coach">Set up coaching alerts →</a>
-        <p>Coach checks the last three hours for patterns like repeated prompts. Turn on suggestions for new patterns, at most once an hour. Try a test alert in Settings → Preferences.</p>
-      </div>
+<DesktopExample id="quick-view" title="Quick View" heading="Check your limits without leaving your editor" wide reverse
+  description="Open Token Use from the menu bar or system tray to see the last 24 hours of activity. With plan limits connected, you can see how much is left and when each limit resets.">
+  <a slot="actions" href="/docs/guides/desktop-usage/#tray-and-background-alerts">Set up Quick View →</a>
+  <figure>
+    <div class="menu" aria-hidden="true">
+      <span><Logomark size={16} /></span>
+      <svg width="24" height="16" viewBox="0 0 24 16" fill="currentColor">
+        <rect x="1" y="2" width="20" height="12" rx="3" fill="none" stroke="currentColor"/>
+        <path d="M3 4h14v8H3zm20 2q2 2 0 4z"/>
+      </svg>
+      <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M1 5Q10-2 19 5M4 9Q10 4 16 9M7 13Q10 10 13 13"/>
+      </svg>
+      <svg width="17" height="17" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.8" fill="none">
+        <circle cx="7.5" cy="7.5" r="5.7"/><path d="M12 12l5 5"/>
+      </svg>
     </div>
-    <div class="preview">
-      <div class="icon"><Logomark size={18} color="var(--ink)" /></div>
-      {views.map(([key,,alt], i) => (
-        <div hidden={i !== 0} class="shot">
-          {["dark","light"].map(theme =>
-            <img class={theme} src={`/media/${theme}-${key}.webp`} alt={alt}
-              width="636" height="912" loading="lazy" decoding="async" />)}
-        </div>
-      ))}
-    </div>
-  </div>
-</div>
-</section>
-<script>
-  const root = document.querySelector<HTMLElement>("#quick-view")!;
-  const buttons = root.querySelectorAll("button");
-  const shots = root.querySelectorAll<HTMLElement>(".shot");
-  buttons.forEach((button, i) => button.addEventListener("click", () => {
-    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
-    shots.forEach((shot, j) => shot.hidden = j !== i);
-  }));
-</script>
+    {["dark","light"].map(theme =>
+      <img class={theme} src={`/media/${theme}-quick.webp`} width="636" height="912" loading="lazy"
+        alt="Quick View sample showing $21.15 over 24 hours, with 27% of Claude Code and 49% of Codex weekly limits left." />)}
+  </figure>
+</DesktopExample>
+
 <style>
-  .stage { background:var(--bg); overflow:clip; padding-block:clamp(54px,6vw,92px); }
-  .wrap { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6%; }
-  .copy { max-width:580px; }
-  .switch { display:inline-flex; padding:4px; gap:4px; background:var(--bg-2); margin-top:22px; }
-  button { padding:8px 14px; color:var(--ink-dim); font-size:14px; }
-  button:hover { color:var(--ink); }
-  button[aria-pressed=true] { color:var(--accent); background:var(--panel-2); }
-  .next { margin-top:28px; }
-  a { color:var(--accent); font-weight:560; }
+  a { display:inline-block; margin-top:24px; color:var(--accent); font-weight:550; }
   a:hover { text-decoration:underline; }
-  .copy .next p { margin-top:5px; font-size:16px; }
-  .preview { position:relative; isolation:isolate; width:min(100%,424px); margin:auto; }
-  .preview::before { content:""; position:absolute; inset:-10% -26%; z-index:-1; background:
-    radial-gradient(ellipse closest-side at 58% 46%,color-mix(in srgb,var(--replay-purple) 42%, transparent),transparent),
-    radial-gradient(ellipse closest-side at 42% 56%,color-mix(in srgb,var(--accent) 34%, transparent),transparent); }
-  .icon { width:42px; height:29px; display:grid; place-items:center; margin:0 auto 15px; background:var(--panel-2); border-radius:5px; }
-  .shot { box-shadow:0 16px 45px #0003; position:relative; }
-  .shot::before { content:""; position:absolute; bottom:100%; left:50%; transform:translateX(-50%); border:10px solid transparent; border-bottom-color:var(--bg-2); }
+  figure {
+    background:var(--bg-2) url(/media/landscape.webp) 82% center / cover;
+    margin:0;
+    padding-bottom:clamp(22px,3vw,54px);
+    border:1px solid var(--line);
+    overflow:hidden;
+  }
+  :global([data-theme=light]) figure { background-image:url(/media/landscape-light.webp); }
+  .menu { display:flex; align-items:center; justify-content:flex-end; padding-right:calc(50% - 124px); gap:18px; background:color-mix(in srgb,var(--panel-2) 88%,transparent); }
+  .menu span { background:color-mix(in srgb,var(--ink) 18%,transparent); padding:9px 11px; }
+  img { width:min(calc(100% - 36px),clamp(330px,26vw,400px)); height:auto; margin:6px auto 0; box-shadow:0 8px 32px #0004; border:1px solid var(--line-2); }
   .light,:global([data-theme=light]) .dark { display:none; }
   :global([data-theme=light]) .light { display:block; }
-  img { width:100%; height:auto; }
-  @media(max-width:870px) {
-    .wrap { grid-template-columns:minmax(0,1fr); gap:0; }
-    .copy { display:contents; }
-    .switch { justify-self:start; }
-    button { padding:8px 10px; }
-    .preview { margin-top:24px; }
-    .preview::before { inset:-4%; }
-    .next { order:1; }
-  }
 </style>

@@ -11,7 +11,7 @@ import { existsSync } from "node:fs";
 import { posters } from "./posters.mjs";
 import { terminalScreens } from "./terminal.mjs";
 import { tour } from "./tour.mjs";
-import { monthlyTarget, runway, sampleFlow, sampleReplay } from "../../src/lib/demo-data.mjs";
+import { monthlyTarget, sampleFlow, sampleReplay } from "../../src/lib/demo-data.mjs";
 import { tools } from "../../src/lib/demo.ts";
 
 const source = path.resolve(process.env.TOKENUSE_SOURCE_DIR ?? "../tokens");
@@ -210,7 +210,6 @@ async function record(stage, screens) {
 if (
   process.argv.includes("--if-missing") &&
   existsSync(ogImage) &&
-  existsSync(".generated/runway.json") &&
   existsSync(".generated/scorecards.json") &&
   existsSync(".generated/day-replay.json") &&
   JSON.parse(await readFile(".generated/day-replay.json", "utf8")).rows &&
@@ -262,18 +261,6 @@ try {
     }
     await mkdir(".generated", { recursive: true });
     await writeFile(".generated/scorecards.json", JSON.stringify({ prefix: simulation.prefix, data, profiles }));
-
-    // Every slider position comes from the same forecast as the captured Runway view.
-    const { forecast } = await import(pathToFileURL(path.join(desktop, "src/lib/insights.ts")));
-    const scenarios = [7, 28].map(days => Array.from({ length: 41 }, (_, i) => {
-      const change = i * 5 - 100;
-      const { end, pace, crossing } = forecast(runway, days, 1 + change / 100, monthlyTarget);
-      return { change, end, daily: pace * (1 + change / 100), crossing };
-    }));
-    const { points, length, allowance } = forecast(runway, 7, 1, monthlyTarget);
-    await writeFile(".generated/runway.json", JSON.stringify({
-      scenarios, length, allowance, target: monthlyTarget, actual: points.slice(0, runway.daily.length + 1),
-    }));
 
     // Reuse the tagged desktop's minute grouping, ranking and peak selection.
     const { replayFrames } = await import(pathToFileURL(path.join(desktop, "src/lib/flowData.ts")));

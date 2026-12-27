@@ -7,35 +7,28 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
   const length = Number(control.dataset.length) * 1000;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let visible = false,
-    enabled = !reduced.matches,
+    enabled = false,
     elapsed = 0,
     last = 0,
     frame = 0,
     step = 0;
-  // The full-page scenes sit in the viewport before they are revealed.
-  const scene = root.closest<HTMLElement>(".scene")!;
-  new MutationObserver(() => update()).observe(scene, { attributeFilter: ["data-live"] });
   const cursor = root.querySelector<HTMLElement>(".tour-pointer")!;
   const search = (text: string) =>
     root.dispatchEvent(new CustomEvent("demo-search", { detail: text }));
   const actions: [number, () => void][] = [];
   function cue(time: number, selector: string, action?: () => void) {
     const target = () => root.querySelector<HTMLElement>(selector)!;
+    function aim() {
+      if (reduced.matches || root.clientWidth < 680) return;
+      const box = target().getBoundingClientRect();
+      const stage = root.getBoundingClientRect();
+      const x = box.left - stage.left + box.width * (box.width > 350 ? 0.35 : 0.5);
+      const y = box.top - stage.top + box.height * 0.5;
+      cursor.style.transform = `translate(${x - 16}px,${y - 16}px)`;
+      cursor.classList.add("aim");
+    }
     actions.push(
-      [
-        time - 0.145,
-        () => {
-          if (reduced.matches || root.clientWidth < 680) return;
-          const box = target().getBoundingClientRect();
-          const stage = root.getBoundingClientRect();
-          // Undo any scroll scaling still applied to the window.
-          const zoom = stage.width / root.offsetWidth;
-          const x = (box.left - stage.left + box.width * (box.width > 350 ? 0.35 : 0.5)) / zoom;
-          const y = (box.top - stage.top + box.height * 0.5) / zoom;
-          cursor.style.transform = `translate(${x - 16}px,${y - 16}px)`;
-          cursor.classList.add("aim");
-        },
-      ],
+      [time - 0.145, aim],
       [
         time,
         () => {
@@ -82,12 +75,12 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
   function update() {
     cancelAnimationFrame(frame);
     last = 0;
-    const playing = enabled && visible && scene.dataset.live !== "false" && !document.hidden;
+    const playing = enabled && visible && !document.hidden;
     root.dataset.playing = String(playing);
-    label.textContent = enabled ? "Pause" : root.dataset.paused === "true" ? "Resume" : "Play demo";
+    label.textContent = enabled ? "Pause" : root.dataset.paused === "true" ? "Resume" : "Play tour";
     control.setAttribute(
       "aria-label",
-      enabled ? "Pause demo" : root.dataset.paused === "true" ? "Resume demo" : "Play demo",
+      enabled ? "Pause tour" : root.dataset.paused === "true" ? "Resume tour" : "Play tour",
     );
     if (playing) frame = requestAnimationFrame(tick);
   }
@@ -123,14 +116,6 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
   }
   for (const name of ["pointerdown", "keydown", "focusin", "click"])
     root.addEventListener(name, takeOver, true);
-  document.querySelector("[data-tour-start]")?.addEventListener("click", () => {
-    stop();
-    if (!reduced.matches) play();
-    else {
-      root.dispatchEvent(new Event("demo-reset"));
-      show("overview");
-    }
-  });
   document.addEventListener("visibilitychange", update);
   reduced.addEventListener("change", stop);
   new IntersectionObserver(
@@ -144,7 +129,7 @@ export function guide(root: HTMLElement, tabs: HTMLButtonElement[], show: (view:
     if (location.hash !== "#replay-day") return;
     stop();
     show("replay");
-    (document.documentElement.classList.contains("deck") ? scene : root).scrollIntoView({ block: "start" });
+    root.scrollIntoView({ block: "start" });
   }
   window.addEventListener("hashchange", openReplay);
   openReplay();

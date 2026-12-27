@@ -66,16 +66,11 @@ const icons = {
 // ─── Header nav ───────────────────────────────────────────────────────────────
 
 export const headerNav: NavItem[] = [
-  { label: "Desktop", href: "/#dashboard" },
+  { label: "Demo", href: "/#dashboard" },
+  { label: "Features", href: "/#features" },
   { label: "Terminal", href: "/#terminal" },
-  {
-    label: "Docs",
-    href: "/docs/",
-  },
-  {
-    label: "Releases",
-    href: "/releases/",
-  },
+  { label: "Install", href: "/#install" },
+  { label: "Docs", href: "/docs/" },
   {
     label: "GitHub",
     href: GITHUB_URL,
@@ -91,43 +86,28 @@ export const footerGroups: FooterGroup[] = [
   {
     heading: "Product",
     items: [
-      { label: "Dashboard",       href: "/#dashboard", icon: { paths: icons.grid } },
-      { label: "Runway", href: "/#runway", icon: { paths: icons.scale } },
-      { label: "Sample reports", href: "/#reports", icon: { paths: icons.book } },
-      { label: "Quick View", href: "/#quick-view", icon: { paths: icons.desktop } },
-      { label: "Supported tools", href: "/#tools",     icon: { paths: icons.wrench } },
-      { label: "Install",         href: "/#install",   icon: { paths: icons.download } },
-      {
-        label: "GitHub",
-        href: GITHUB_URL,
-        icon: { paths: icons.github, viewBox: "0 0 16 16", stroke: false },
-        external: true,
-      },
+      { label: "Desktop demo", href: "/#dashboard" },
+      { label: "Terminal", href: "/#terminal" },
+      { label: "Supported tools", href: "/#tools" },
+      { label: "Install", href: "/#install" },
     ],
   },
   {
-    heading: "Docs",
+    heading: "Resources",
     items: [
-      { label: "Installation",    href: "/docs/guides/installation/",         icon: { paths: icons.download } },
-      { label: "TUI usage",       href: "/docs/guides/tui-usage/",            icon: { paths: icons.terminal } },
-      { label: "Desktop app",     href: "/docs/guides/desktop-usage/",        icon: { paths: icons.desktop } },
-      { label: "MCP server",      href: "/docs/development/mcp-server/",      icon: { paths: icons.server } },
-      { label: "Model registry",  href: "/docs/development/models/",          icon: { paths: icons.grid } },
-      { label: "Architecture",    href: "/docs/development/architecture/",    icon: { paths: icons.layers } },
-      { label: "Coach engine",    href: "/docs/development/coach/",           icon: { paths: icons.academicCap } },
-      { label: "Pricing",         href: "/docs/development/pricing/",         icon: { paths: icons.scale } },
-      { label: "Tool parsers",    href: "/docs/development/tools/",           icon: { paths: icons.wrench } },
-      { label: "Releases",        href: "/releases/",                         icon: { paths: icons.tag } },
-      { label: "Keybindings",     href: "/docs/guides/tui-usage/#keyboard",   icon: { paths: icons.keybindings } },
+      { label: "Documentation", href: "/docs/" },
+      { label: "Sample reports", href: "/#reports" },
+      { label: "MCP server", href: "/docs/development/mcp-server/" },
+      { label: "Releases", href: "/releases/" },
     ],
   },
   {
-    heading: "Source",
+    heading: "GitHub",
     items: [
-      { label: "Issues",          href: `${GITHUB_URL}/issues`,               icon: { paths: icons.bug },   external: true },
-      { label: "Discussions",     href: `${GITHUB_URL}/discussions`,          icon: { paths: icons.chat },  external: true },
-      { label: "License",         href: `${GITHUB_URL}/blob/main/LICENSE`,    icon: { paths: icons.scale }, external: true },
-      { label: "Repository docs", href: `${GITHUB_URL}/tree/main/docs`,       icon: { paths: icons.code },  external: true },
+      { label: "Source code", href: GITHUB_URL, external: true },
+      { label: "Issues", href: `${GITHUB_URL}/issues`, external: true },
+      { label: "Discussions", href: `${GITHUB_URL}/discussions`, external: true },
+      { label: "MIT licence", href: `${GITHUB_URL}/blob/main/LICENSE`, external: true },
     ],
   },
 ];

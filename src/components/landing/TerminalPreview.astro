@@ -1,45 +1,96 @@
 ---
-import ScreenshotGallery from "../ScreenshotGallery.astro";
----
+import DesktopExample from "./DesktopExample.astro";
+import { currentSample } from "../../lib/daily-sample";
+import { money, count } from "../../lib/demo";
+import { topPairs } from "../../lib/terminal";
 
-<section class="scene" id="terminal" aria-labelledby="terminal-title">
-  <div class="stage always-dark">
-  <canvas class="ambient" data-ambient="type" aria-hidden="true"></canvas>
-  <div class="wrap">
-    <div class="copy">
-      <div class="kicker">Terminal UI</div>
-      <h2 id="terminal-title">Stay in the shell.</h2>
-      <p>Open the same local archive in your terminal. Press <kbd>p</kbd> for a project, <kbd>m</kbd> for a model or <kbd>/</kbd> to search your transcripts.</p>
-      <div class="command"><span aria-hidden="true">$</span> tokenuse --sample</div>
-      <p>For scripts, <code>tokenuse status</code> prints a one-line summary. Local assistants can query the archive through the read-only MCP server.</p>
-      <div class="links">
-        <a href="/docs/guides/tui-usage/">Terminal guide →</a>
-        <a href="/docs/development/mcp-server/">MCP server →</a>
-      </div>
+const pairs = topPairs(currentSample.breakdown, "spend");
+---
+<DesktopExample id="terminal" title="Terminal" heading="Track usage from the command line" wide reverse
+  description="Browse projects and search past prompts with your keyboard. Open a session to see which commands ran and what each call cost.">
+  <a slot="actions" href="/docs/guides/tui-usage/">Terminal guide →</a>
+  <div class="shell">
+    <div class="prompt"><span aria-hidden="true">$</span> tokenuse <small>Sample · 7 days</small></div>
+    <div class="totals"><span>Cost <b>{money(currentSample.total)}</b></span><span>Calls <b>{count(currentSample.week.calls)}</b></span></div>
+    <fieldset>
+      <legend>Project Spend by Tool</legend>
+      <table aria-label="Five highest project and tool pairs">
+        <thead><tr><th>Project</th><th>Tool</th><th>Cost</th><th>Calls</th></tr></thead>
+        <tbody aria-live="polite">
+          {pairs.map(pair => <tr>
+            <td>{pair.project}</td><td>{pair.name}</td><td>{money(pair.spend)}</td><td>{count(pair.calls)}</td>
+          </tr>)}
+        </tbody>
+      </table>
+    </fieldset>
+    <div class="sort" role="group" aria-label="Sort sample by">
+      Sort by
+      <button type="button" aria-pressed="true">Spend</button>
+      <button type="button" aria-pressed="false">Calls</button>
     </div>
-    <ScreenshotGallery platform="tui" />
   </div>
-</div>
-</section>
+</DesktopExample>
+
+<script>
+  import { onSampleDay, currentSample } from "../../lib/daily-sample";
+  import { topPairs } from "../../lib/terminal";
+  import { money, count } from "../../lib/demo";
+
+  const shell = document.querySelector<HTMLElement>("#terminal .shell")!;
+  const sort = shell.querySelectorAll("button");
+  function draw() {
+    const { total, week, breakdown } = currentSample;
+    const values = shell.querySelectorAll("b");
+    values[0].textContent = money(total);
+    values[1].textContent = count(week.calls);
+    const pairs = topPairs(breakdown, sort[0].ariaPressed === "true" ? "spend" : "calls");
+    shell.querySelectorAll("tbody tr").forEach((tr, i) => {
+      const pair = pairs[i];
+      const cells = [pair.project, pair.name, money(pair.spend), count(pair.calls)];
+      tr.querySelectorAll("td").forEach((cell, j) => cell.textContent = cells[j]);
+    });
+  }
+  onSampleDay(draw);
+  sort.forEach(button => button.addEventListener("click", () => {
+    sort.forEach(b => b.ariaPressed = String(b === button));
+    draw();
+  }));
+</script>
 
 <style>
-  .stage {
+  a { display:inline-block; margin-top:24px; color:var(--accent); font-weight:550; }
+  a:hover { text-decoration:underline; }
+  .shell {
     background:var(--bg-2);
-    border-block: 1px solid var(--line);
-    padding-block:clamp(56px,7vw,104px);
+    color:var(--ink);
+    border:1px solid var(--line-2);
+    box-shadow:var(--shadow-2);
+    padding:clamp(20px,2.2vw,36px);
+    font:clamp(13px,1.12vw,17px)/1.85 var(--mono);
   }
-  .wrap { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); align-items:center; gap:7%; }
-  .copy { grid-column:2; grid-row:1; }
-  .copy p { font-size:clamp(16px,1.22vw,19px); }
-  code, kbd, .command { font-family:var(--mono); font-size:.9em; color:var(--ink); }
-  kbd { background:var(--panel); border:1px solid var(--line-2); border-radius:3px; padding:0 5px; }
-  .command { margin:22px 0; background:linear-gradient(105deg,var(--panel-2),var(--panel)); padding:12px 15px; }
-  .command span { color:var(--accent); user-select:none; }
-  .links { display:flex; gap:12px 22px; flex-wrap:wrap; margin-top:24px; }
-  .links a { color:var(--accent); font-size:14px; font-weight:520; }
-  .links a:hover { text-decoration:underline; }
-  @media (max-width:1000px) {
-    .wrap { display:block; }
-    .copy { margin-bottom:24px; }
+  .prompt, .sort, .totals { display:flex; align-items:center; gap:12px; }
+  .prompt span, b { color:var(--accent); }
+  small { margin-left:auto; color:var(--muted); }
+  .totals { margin-block:24px 16px; gap:10%; }
+  fieldset { padding:4px 16px 16px; border:1px solid var(--line-2); min-width:0; }
+  legend { color:var(--replay-cyan); padding-inline:6px; }
+  table { width:100%; }
+  th { font-weight:400; color:var(--muted); }
+  td:nth-child(3) { color:var(--accent); }
+  :is(td,th):nth-child(-n+2) { text-align:left; }
+  :is(td,th):nth-child(n+3) { text-align:right; }
+  .sort { font-size:.9em; margin-top:22px; color:var(--muted); }
+  button { color:var(--ink-dim); padding:4px 12px; }
+  button:hover { color:var(--ink); }
+  button[aria-pressed=true] { color:var(--accent); background:var(--panel-2); }
+  @media(max-width:600px) {
+    .shell { padding:16px 12px; font-size:12px; }
+    fieldset { padding:4px 8px 10px; }
+    td { max-width:9ch; overflow-wrap:anywhere; padding-block:3px; line-height:1.4; }
+  }
+  @media(max-width:380px) {
+    fieldset { padding-inline:4px; }
+    .shell { padding-inline:7px; font-size:11px; }
+    .sort { font-size:12px; }
   }
 </style>

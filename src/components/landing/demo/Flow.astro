@@ -1,6 +1,8 @@
 ---
 import ToolMark from "../ToolMark.astro";
-import {breakdown,tools,money,total,ridge,branch} from "../../../lib/demo";
+import { currentSample } from "../../../lib/daily-sample";
+import {tools,money,ridge,branch} from "../../../lib/demo";
+const { breakdown, total } = currentSample;
 const project=breakdown[0];
 const selected=project.byTool[1];
 const max=Math.max(...breakdown.flatMap(p=>p.byTool.map(t=>t.spend)));
@@ -72,13 +74,13 @@ const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spen
     <span>Projects</span>
     {tools.map(t=><span title={t.label}><ToolMark kind={t.icon}/><em>{t.label}</em></span>)}
     {breakdown.map((p,i)=><>
-      <span title={p.name}>{p.name}</span>
+      <span data-project-label title={p.name}>{p.name}</span>
       {p.byTool.map((t,j)=>(
         <button type="button" data-row={i} data-col={j} title={p.name+" × "+t.name+" · "+money(t.spend)}
           aria-label={p.name+" × "+t.name+" "+money(t.spend)}
           aria-pressed={i===0&&j===1?"true":"false"}
           style={`--value:${Math.log1p(t.spend)/Math.log1p(max)*100}%;--delay:${(i+j)*34}ms`}>
-          {money(t.spend)}
+          <b>{money(t.spend)}</b>
           <svg viewBox="0 0 98 18" preserveAspectRatio="none" aria-hidden="true"><path d={ridge(t.daily,98,16,7)}/></svg>
         </button>
       ))}
@@ -86,7 +88,9 @@ const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spen
   </div>
 </div>
 <script>
-  import {breakdown,total,count,money,branch} from "../../../lib/demo";
+  import { count, money, branch, ridge } from "../../../lib/demo";
+  import { currentSample, onSampleDay } from "../../../lib/daily-sample";
+  let { breakdown, total } = currentSample;
   const trace=document.querySelector<HTMLElement>("#demo-trace")!;
   const matrix=document.querySelector<HTMLElement>("#demo-matrix")!;
   const demo=trace.closest(".desktop-demo")!;
@@ -183,7 +187,30 @@ const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spen
     });
   });
   demo.addEventListener("demo-reset",()=>{column=1;chooseProject(0)});
-  update();
+  onSampleDay(sample => {
+    const selected = breakdown[row].name;
+    breakdown = sample.breakdown;
+    total = sample.total;
+    row = breakdown.findIndex(project => project.name === selected);
+    const max = Math.max(...breakdown.flatMap(p => p.byTool.map(t => t.spend)));
+    const labels = matrix.querySelectorAll("[data-project-label]");
+    breakdown.forEach((project, i) => {
+      select.options[i].textContent = project.name;
+      labels[i].textContent = project.name;
+      labels[i].setAttribute("title", project.name);
+    });
+    cells.forEach(button => {
+      const project = breakdown[Number(button.dataset.row)];
+      const tool = project.byTool[Number(button.dataset.col)];
+      const cost = money(tool.spend);
+      button.querySelector("b")!.textContent = cost;
+      button.title = project.name + " × " + tool.name + " · " + cost;
+      button.setAttribute("aria-label", button.title);
+      button.style.setProperty("--value", Math.log1p(tool.spend) / Math.log1p(max) * 100 + "%");
+      button.querySelector("path")!.setAttribute("d", ridge(tool.daily, 98, 16, 7));
+    });
+    update();
+  });
 </script>
 <style>
   label, .flow-footer, .stats, .metrics{font:12px var(--mono);color:var(--ink-dim)}
@@ -213,7 +240,8 @@ const modelTotals=project.byTool.flatMap(t=>t.models).sort((a,b)=>b.spend-a.spen
     .drift{animation:drift 1.8s linear infinite}
     .streams svg{animation:spread .68s cubic-bezier(.23,.81,.29,1)}
     .center{animation:dial .77s ease-out}
-    .matrix button{animation:populate .34s ease-out var(--delay) backwards}
+    .matrix button b{font-weight:inherit}
+  .matrix button{animation:populate .34s ease-out var(--delay) backwards}
     @keyframes drift{to{stroke-dashoffset:-65}}
     @keyframes spread{from{opacity:0;transform:scaleX(.25)}}
     @keyframes dial{from{--share:0%;transform:scale(.88)}}

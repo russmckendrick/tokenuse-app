@@ -238,6 +238,10 @@ export function createLandscape(canvas, week = null) {
   particles.frustumCulled = false;
   scene.add(particles);
   return {
+    /** @param {number[]} values */
+    setWeek(values) {
+      if (uniforms.levels) uniforms.levels.value = values.map(v => v / Math.max(...values));
+    },
     setLight(light) {
       uniforms.light.value = light;
       particles.material.blending = light ? NormalBlending : AdditiveBlending;

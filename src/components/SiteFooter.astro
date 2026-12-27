@@ -1,6 +1,5 @@
 ---
 import Logomark from "./Logomark.astro";
-import NavIcon from "./NavIcon.astro";
 import { footerGroups } from "../config/nav";
 import { getLatestRelease } from "../lib/releases";
 
@@ -10,10 +9,10 @@ const latestVersion = latestRelease?.tag ?? "latest release";
 
 <footer class="footer">
   <div class="footer-inner">
-    <div class="footer-brand">
+    <a class="footer-brand" href="/">
       <Logomark gradient size={27} gradientId="footer-bars" />
       <span class="brand-word">Token Use</span>
-    </div>
+    </a>
     <div class="footer-cols">
       {footerGroups.map((group) => (
         <div>
@@ -23,7 +22,6 @@ const latestVersion = latestRelease?.tag ?? "latest release";
               href={item.href}
               {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             >
-              {item.icon && <NavIcon icon={item.icon} size={13} />}
               {item.label}
             </a>
           ))}
@@ -31,8 +29,7 @@ const latestVersion = latestRelease?.tag ?? "latest release";
       ))}
     </div>
     <div class="footer-line">
-      <span>Token Use · Open source under the MIT licence</span>
-      <span>{latestVersion}</span>
+      <a href="/releases/">{latestVersion}</a>
     </div>
   </div>
 </footer>
