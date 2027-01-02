@@ -61,6 +61,8 @@ test("Runway uses the same week as Replay and excludes today from both pace wind
 test("Quick View totals agree with the hour and tool breakdowns", () => {
   const { dashboard, usage } = quickSample(tools);
   assert.equal(dashboard.activity_timeline.length, 24);
+  assert.deepEqual(usage.hours, dashboard.activity_timeline.map(hour => hour.label));
+  assert.ok(usage.sections.every(s => s.usage.buckets.length === usage.hours.length));
   for (const rows of [dashboard.activity_timeline, usage.sections.map(s => s.usage)]) {
     assert.equal(rows.reduce((sum, r) => sum + r.calls, 0), dashboard.summary.calls);
     assert.equal(money(rows.reduce((sum, r) => sum + Number(r.cost.slice(1)), 0)), dashboard.summary.cost);
