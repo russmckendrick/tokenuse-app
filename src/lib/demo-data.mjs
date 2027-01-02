@@ -29,7 +29,7 @@ export function sampleMonth(today) {
   };
 }
 
-// One synthetic 24-hour window for both Quick View captures. The hourly
+// One complete synthetic day for both Quick View captures. The hourly
 // chart, totals and per-tool rows all come from the same two series.
 export function quickSample(tools) {
   const money = cents => "$" + (cents / 100).toFixed(2);
@@ -52,7 +52,7 @@ export function quickSample(tools) {
     calls: sum(hours.map(hour => hour.calls)), sessions: 6, input: "1.8M", output: "212K",
     cache_hit: "94.7%", cached: "32.4M",
   };
-  return { dashboard: { summary, activity_timeline: hours }, usage: { sections } };
+  return { dashboard: { summary, activity_timeline: hours }, usage: { hours: hours.map(hour => hour.label), sections } };
 }
 
 export const sessionCosts = ["$7.07", "$3.46", "$1.87", "$0.42"];

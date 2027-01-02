@@ -74,7 +74,7 @@ export async function renderHomeMarkdown(): Promise<string> {
     `- ${mdLink("Desktop demo", "/#dashboard")} - Replay a sample day and inspect individual calls.`,
     `- ${mdLink("Runway", "/#runway")} - Try a different daily pace against a monthly cost target.`,
     `- ${mdLink("Model simulator", "/#simulator")} - Compare estimated costs for models that meet a benchmark score.`,
-    `- ${mdLink("Quick View", "/#quick-view")} - Check plan limits and the last 24 hours of activity from the menu bar or system tray.`,
+    `- ${mdLink("Quick View", "/#quick-view")} - Check plan limits and today's activity from the menu bar or system tray.`,
     `- ${mdLink("Sample reports", "/#reports")} - Compare the same week with project names visible or masked. Open HTML, PDF, Excel or the full-size SVG.`,
     `- ${mdLink("Desktop guide", "/docs/guides/desktop-usage/")} - Find parallel sessions, enable coaching alerts and send a test notification.`,
     "",

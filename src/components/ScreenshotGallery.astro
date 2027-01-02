@@ -17,7 +17,7 @@ const screens = desktop ? [
   ["-preferences", "Preferences", "Preview a coaching alert, send a test or choose which tools appear in the sidebar."],
   ["-projects", "Projects", "Compare the cost and tool mix of each project."],
   ["-models", "Models", "Compare models by spend, calls and cache hits."],
-  ["-tools", "Tools", "Compare activity across tools over the rolling 24-hour window."],
+  ["-tools", "Tools", "Compare activity across tools since midnight."],
   ["-trace", "Trace", "Follow a project through the tools and models that contributed to its cost."],
   ["-matrix", "Matrix", "Each cell compares a project and a tool on the same colour scale."],
   ["-sessions", "Sessions", "Browse sessions by date, tool and project."],
@@ -26,7 +26,7 @@ const screens = desktop ? [
 ] : [
   ["overview", "Overview", "An activity graph and ranked tables show the last seven days of usage."],
   ["deep-dive", "Deep Dive", "Compare project costs, top sessions and model efficiency."],
-  ["usage", "Usage", "Each tool shows its rolling 24-hour activity and available limits."],
+  ["usage", "Usage", "Each tool shows today’s activity and available limits."],
   ["coach", "Coach", "Inspect the grade and the findings behind each score."],
   ["scrollback", "Scrollback", "Search prompts and replies across sessions."],
   ["session", "Session", "Inspect individual calls in a sample session."],

@@ -3,7 +3,7 @@ import DesktopExample from "./DesktopExample.astro";
 import Logomark from "../Logomark.astro";
 ---
 <DesktopExample id="quick-view" title="Quick View" heading="Check your limits without leaving your editor" wide reverse
-  description="Open Token Use from the menu bar or system tray to see the last 24 hours of activity. With plan limits connected, you can see how much is left and when each limit resets.">
+  description="Open Token Use from the menu bar or system tray to see today’s activity. With plan limits connected, you can see how much is left and when each limit resets.">
   <a slot="actions" href="/docs/guides/desktop-usage/#tray-and-background-alerts">Set up Quick View →</a>
   <figure>
     <div class="menu" aria-hidden="true">
@@ -21,7 +21,7 @@ import Logomark from "../Logomark.astro";
     </div>
     {["dark","light"].map(theme =>
       <img class={theme} src={`/media/${theme}-quick.webp`} width="636" height="912" loading="lazy"
-        alt="Quick View sample showing $21.15 over 24 hours, with 27% of Claude Code and 49% of Codex weekly limits left." />)}
+        alt="Quick View sample showing $21.15 today, with 27% of Claude Code and 49% of Codex weekly limits left." />)}
   </figure>
 </DesktopExample>
 

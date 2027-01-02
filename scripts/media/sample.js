@@ -47,9 +47,9 @@ export const snapshot = {
   },
   tools,
   period: "week",
-  periods: ["today", "week", "thirty-days", "month", "all-time"].map((value) => ({
+  periods: ["today", "last-24-hours", "week", "thirty-days", "month", "all-time"].map((value) => ({
     value,
-    label: copy.periods[value.replace("-", "_")],
+    label: copy.periods[value.replaceAll("-", "_")],
   })),
   tool: "all",
   project: { identity: null },
